@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Durable execution for agents: references</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+<div class="wip"><strong>Work in progress.</strong> Nightly build of 2026-12-08, not reviewed or released. Preview of pull request #18.</div>
+<div class="nav"><a href="../../../index.html">All deliverables</a> | <a href="../../../d2/index.html">D2 versions</a> | <a href="../../../d2/nightly/index.html">Nightly</a> | <a href="../../../d2/nightly/d2-single-page.html">Single page</a> | <a href="../../../d2/nightly/d2-deliverable.pdf">PDF</a></div>
+<h1 id="durable-execution-for-agents-references">Durable execution for
+agents: references</h1>
+<p><strong>Status:</strong> a first collection, December 2026, kept open
+for additions. This is the research and standards that inform the
+question card <a
+href="../cards/Q-PRD-01-durable-execution.html">Q-PRD-01</a> and its <a
+href="durable-execution-guide.html">guide</a>. It is <strong>separate
+from the landscape</strong>: the landscape says which products and
+projects exist and what their documentation says they do; the references
+say what the research and the specifications say about the problem. A
+product's own documentation belongs in the landscape; a paper, a survey
+or a specification belongs here.</p>
+<p><strong>Reading status.</strong> Every entry says how it was read, so
+nobody cites more than we saw:</p>
+<ul>
+<li><strong>read</strong>: the page or text was read (some through an
+automatic summary, noted);</li>
+<li><strong>abstract</strong>: the abstract page was read, not the
+paper;</li>
+<li><strong>metadata</strong>: only search-result metadata (title,
+authors, venue) was seen. Do not cite details from these;</li>
+<li><strong>reading queue</strong>: found, relevance not yet
+assessed.</li>
+</ul>
+<p><strong>Gaps</strong> refer to the card (numbered in ladder order: G1
+to G6 are the gap above each level, G7 to G12 are cross-cutting): G1
+awareness and best practice, G2 in-flight step and unknown outcome, G3
+platform and scaling, G4 team restore, G5 interface and meaning of
+resume, G6 production failures as regression tests, G7 tooling, G8
+measures, G9 telemetry, G10 invariants and conformance, G11 versioning,
+G12 reference architecture and data model.</p>
+<hr />
+<h2 id="1-resume-semantics-and-recovery-of-agents">1. Resume semantics
+and recovery of agents</h2>
+<p>The closest work to the card. Mostly 2026 preprints: not
+peer-reviewed, and some very recent. Read them as evidence to check, not
+as settled results.</p>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Read</th>
+<th>What it gives this topic</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S. Khan, <strong>Resume Means Resume: A Machine-Checked Conformance
+Contract for Checkpoint, Interrupt, and Resume Semantics in Workflow
+Persistence Layers</strong>, <a
+href="https://arxiv.org/abs/2608.03836">arXiv:2608.03836</a>, Aug 2026
+(CC BY 4.0)</td>
+<td>read (HTML text through a summary; PDF did not parse; artifact
+repository not located)</td>
+<td>A contract of six safety properties plus liveness (prefix
+continuation, effect exactly-once, fork determinism, checkpoint
+validity, consume-once, recovery determinism), a 251-line TLA+ model
+checked by TLC and, for the reference model, proved with TLAPS, and a
+harness of 47 probes with crash injection (exceptions and a hard kill;
+effects counted in process and in an on-disk ledger). Reports violations
+in LangGraph, CrewAI and pydantic-graph and documented at-least-once
+replay in LlamaIndex. <strong>Scope:</strong> durable-execution engines
+are discussed in related work but not probed or compared (Dapr is not
+mentioned); no unknown-outcome state (an effect whose acknowledgement is
+lost counts as fired; effect idempotency is outside the contract); tasks
+are deterministic stand-ins, not LLM or tool calls. The 47 is its
+numbered harness probes (probe numbers go higher; a key-gated live-model
+matrix also exists). Directly usable as a conformance baseline and as a
+template for the fault scenarios</td>
+<td>G5, G2, G8</td>
+</tr>
+<tr>
+<td><strong>ACRFence: Preventing Semantic Rollback Attacks in Agent
+Checkpoint-Restore</strong>, <a
+href="https://arxiv.org/abs/2603.20625">arXiv:2603.20625</a>, 2026</td>
+<td>abstract</td>
+<td>After a restore the model may issue a different request at the same
+step, which defeats a retry protection that assumes the request is
+identical. Motivates keys derived from the step's position and a visible
+divergence when the request differs</td>
+<td>G2</td>
+</tr>
+<tr>
+<td><strong>Safe to Resume?</strong>, <a
+href="https://arxiv.org/abs/2608.29381">arXiv:2608.29381</a>, 2026</td>
+<td>abstract</td>
+<td>Double-payment style failures when popular agent tools resume after
+an interruption: motivating evidence for the refund example and for the
+crash matrix</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>Zhuang et al., <strong>AgentRewind: Recoverable Execution for
+Long-Horizon LLM Agents</strong>, <a
+href="https://arxiv.org/abs/2608.14380">arXiv:2608.14380</a>, 2026</td>
+<td>abstract</td>
+<td>Returns an agent to an earlier state using aligned checkpoints of
+its context and of the controlled environment, and introduces a
+benchmark. Relevant to rewind and to what a checkpoint must contain</td>
+<td>G2, G8</td>
+</tr>
+<tr>
+<td>Feng et al., <strong>Get Experience from Practice: LLM Agents with
+Record &amp; Replay</strong>, <a
+href="https://arxiv.org/abs/2505.17716">arXiv:2505.17716</a>, 2025</td>
+<td>abstract</td>
+<td>Records an interaction trace and replays it on similar tasks,
+guarded by a check function. Record and replay for <em>reuse</em>, not
+for crash recovery; useful to separate the two uses of a recorded
+trace</td>
+<td>G1</td>
+</tr>
+<tr>
+<td>Mohammadi et al., <strong>Atomix: Timely, Transactional Tool Use for
+Reliable Agentic Workflows</strong>, <a
+href="https://arxiv.org/abs/2602.14849">arXiv:2602.14849</a>, 2026</td>
+<td>metadata</td>
+<td>Transactional tool use for agents. A revision is reported not to
+claim crash-safe exactly-once; to verify before citing</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>Chang and Geng, <strong>SagaLLM</strong>, <a
+href="https://arxiv.org/abs/2503.11951">arXiv:2503.11951</a>, 2025</td>
+<td>metadata</td>
+<td>Saga-style compensation for multi-step LLM workflows</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>Wu et al., <strong>Crab: A Semantics-Aware Checkpoint/Restore
+Runtime for Agent Sandboxes</strong>, <a
+href="https://arxiv.org/abs/2604.28138">arXiv:2604.28138</a>, 2026</td>
+<td>reading queue (page fetched, not read)</td>
+<td>Checkpoint and restore of agent sandboxes</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>Mraz et al., <strong>Tracking State Footprints: How Agents Can
+Transact</strong>, <a
+href="https://arxiv.org/abs/2610.03140">arXiv:2610.03140</a>, 2026</td>
+<td>reading queue (page fetched, not read)</td>
+<td>Agents and transactions</td>
+<td>G2</td>
+</tr>
+</tbody>
+</table>
+<h2
+id="2-durable-orchestration-and-stateful-serverless-systems-and-semantics">2.
+Durable orchestration and stateful serverless: systems and
+semantics</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Read</th>
+<th>What it gives</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Burckhardt, Gillum, Justo, Kallas, McMahon, Meiklejohn,
+<strong>Durable Functions: Semantics for Stateful Serverless</strong>,
+OOPSLA 2021 (PACMPL 5), DOI <a
+href="https://doi.org/10.1145/3485510">10.1145/3485510</a>, <a
+href="https://arxiv.org/abs/2103.00033">arXiv:2103.00033</a></td>
+<td>metadata</td>
+<td>A formal model of a durable-orchestration system: the main prior art
+for "a formal model of durable execution"</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Burckhardt et al., <strong>Netherite: Efficient Execution of
+Serverless Workflows</strong>, PVLDB 15(8), 2022</td>
+<td>metadata</td>
+<td>Engineering of a high-throughput durable workflow engine</td>
+<td>G3</td>
+</tr>
+<tr>
+<td>Zhang, Cardoza, Chen, Angel, Liu, <strong>Fault-tolerant and
+Transactional Stateful Serverless Workflows</strong> (Beldi), OSDI 2020,
+<a href="https://arxiv.org/abs/2010.06706">arXiv:2010.06706</a></td>
+<td>metadata</td>
+<td>Logging and transactions for exactly-once stateful serverless
+workflows</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>Jia and Witchel, <strong>Boki: Stateful Serverless Computing with
+Shared Logs</strong>, SOSP 2021</td>
+<td>metadata</td>
+<td>Shared logs as the substrate for durable function state</td>
+<td>G5, G3</td>
+</tr>
+<tr>
+<td>Li, Chandramouli, Burckhardt, Madden, <strong>DARQ Matter Binds
+Everything</strong>, SIGMOD 2023</td>
+<td>metadata</td>
+<td>Composing durable components with precise recovery guarantees</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Setty et al., <strong>Realizing the Fault-Tolerance Promise of Cloud
+Storage Using Locks with Intent</strong> (Olive), OSDI 2016</td>
+<td>metadata</td>
+<td>Intent logging and locks for fault-tolerant use of cloud
+storage</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>Garcia-Molina and Salem, <strong>Sagas</strong>, SIGMOD 1987, DOI <a
+href="https://doi.org/10.1145/38713.38742">10.1145/38713.38742</a></td>
+<td>metadata</td>
+<td>Compensation of long-running transactions</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>Stonebraker, Zhou, Kraft, Li, <strong>Consistency and Correctness in
+Data-Oriented Workflow Systems</strong>, CIDR 2026</td>
+<td>abstract</td>
+<td>Argues that durability is necessary but not sufficient for correct
+workflows and proposes further guarantees</td>
+<td>G5, G2</td>
+</tr>
+<tr>
+<td>Helland, <strong>Life Beyond Distributed Transactions: An Apostate's
+Opinion</strong>, CIDR 2007</td>
+<td>metadata</td>
+<td>Idempotence and entities as the basis for scalable applications</td>
+<td>G2</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-recovery-theory">3. Recovery theory</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Read</th>
+<th>What it gives</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Elnozahy, Alvisi, Wang, Johnson, <strong>A Survey of
+Rollback-Recovery Protocols in Message-Passing Systems</strong>, ACM
+Computing Surveys 34(3), 2002, DOI <a
+href="https://doi.org/10.1145/568522.568525">10.1145/568522.568525</a></td>
+<td>metadata</td>
+<td>The vocabulary of checkpointing and log-based recovery: the basis
+for the checkpoint-versus-journal trade-off</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Chandy and Lamport, <strong>Distributed Snapshots</strong>, ACM TOCS
+3(1), 1985</td>
+<td>metadata</td>
+<td>Consistent global snapshots: the basis of a group checkpoint of
+several agents with messages in flight</td>
+<td>G5, G2</td>
+</tr>
+<tr>
+<td>Mohan et al., <strong>ARIES</strong>, ACM TODS 17(1), 1992</td>
+<td>metadata</td>
+<td>Write-ahead logging with snapshots and redo: the model for "log plus
+periodic checkpoint"</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Microsoft, <a
+href="https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing">Event
+Sourcing pattern</a></td>
+<td>read</td>
+<td>Event stream as the source of truth; snapshots as an optimisation;
+costs (events cannot be edited; deleting personal data is hard)</td>
+<td>G5</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-deterministic-replay-debugging-and-time-travel">4.
+Deterministic replay, debugging and time travel</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Read</th>
+<th>What it gives</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O'Callahan et al., <strong>Engineering Record and Replay for
+Deployability</strong>, USENIX ATC 2017 (<a
+href="https://www.usenix.org/conference/atc17/technical-sessions/presentation/ocallahan">page</a>)</td>
+<td>read</td>
+<td>Records the non-deterministic inputs and replays deterministically;
+the basis of a reverse-execution debugger. Reverse stepping as
+checkpoint plus replay forward</td>
+<td>G8</td>
+</tr>
+<tr>
+<td>Chen et al., <strong>Deterministic Replay: A Survey</strong>, ACM
+Computing Surveys 48(2), 2015, DOI <a
+href="https://doi.org/10.1145/2790077">10.1145/2790077</a></td>
+<td>metadata</td>
+<td>Survey of how replay systems handle non-determinism</td>
+<td>G8</td>
+</tr>
+<tr>
+<td>Dunlap et al., <strong>ReVirt</strong>, OSDI 2002</td>
+<td>metadata</td>
+<td>Replay of a whole machine from logged non-deterministic events</td>
+<td>G8</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-formal-verification-of-recovery-logs-and-workflows">5. Formal
+verification of recovery, logs and workflows</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Read</th>
+<th>What it gives</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Khan (see §1)</td>
+<td>read</td>
+<td>A machine-checked model of resume semantics for agent
+frameworks</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Newcombe et al., <strong>How Amazon Web Services Uses Formal
+Methods</strong>, CACM 58(4), 2015</td>
+<td>metadata</td>
+<td>Industrial use of TLA+ to find design bugs; the method for the small
+models of ownership, the record and the effect boundary</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Ongaro and Ousterhout, <strong>In Search of an Understandable
+Consensus Algorithm</strong> (Raft), USENIX ATC 2014</td>
+<td>metadata</td>
+<td>A replicated log with a TLA+ specification: the substrate that
+stores often provide</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Wilcox et al., <strong>Verdi</strong>, PLDI 2015</td>
+<td>metadata</td>
+<td>Verified distributed systems</td>
+<td>G5</td>
+</tr>
+</tbody>
+</table>
+<p>No TLA+ specification of a production durable-execution engine was
+found.</p>
+<h2 id="6-storage-structures-for-cheap-checkpoints-and-history">6.
+Storage structures for cheap checkpoints and history</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Read</th>
+<th>What it gives</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Git, <a
+href="https://git-scm.com/book/en/v2/Git-Internals-Git-Objects">objects</a>
+and <a
+href="https://git-scm.com/book/en/v2/Git-Internals-Packfiles">packfiles</a></td>
+<td>read</td>
+<td>Content-addressed Merkle objects: shared, tamper-evident snapshots
+compared by hash</td>
+<td>G8</td>
+</tr>
+<tr>
+<td>Xia et al., <strong>FastCDC</strong>, USENIX ATC 2016 (<a
+href="https://www.usenix.org/conference/atc16/technical-sessions/presentation/xia">page</a>)</td>
+<td>read</td>
+<td>Content-defined chunking: deduplication of large, mostly similar
+payloads</td>
+<td>G8</td>
+</tr>
+<tr>
+<td>Okasaki, <strong>Purely Functional Data Structures</strong>, 1998;
+Bagwell, <strong>Ideal Hash Trees</strong>, 2000</td>
+<td>metadata</td>
+<td>Persistent structures: every version an immutable root, an update
+copies a path</td>
+<td>G8</td>
+</tr>
+<tr>
+<td>Redis, <a
+href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/">persistence</a></td>
+<td>read</td>
+<td>An append-only log plus snapshots with an atomic manifest swap</td>
+<td>G5</td>
+</tr>
+<tr>
+<td>Anthropic and OpenAI, prompt caching documentation (<a
+href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Anthropic</a>,
+<a
+href="https://developers.openai.com/api/docs/guides/prompt-caching">OpenAI</a>)</td>
+<td>read</td>
+<td>Prefix caching: an append-only conversation prefix can be resent
+cheaply; edits before the cache point invalidate the rest; short
+lifetime</td>
+<td>G8</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-standards-and-specifications">7. Standards and
+specifications</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Read</th>
+<th>What it says that matters here</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model Context Protocol, <a
+href="https://modelcontextprotocol.io/specification/2026-07-28/basic/index">specification
+2026-07-28</a> and <a
+href="https://modelcontextprotocol.io/specification/latest/basic/utilities/tasks">tasks</a></td>
+<td>read in full on basic, transports and tools (through summaries); the
+tasks page was not found at the 2026-07-28 path</td>
+<td>Request ids are JSON-RPC ids; a vendor key is allowed in
+<code>_meta</code> under reverse-DNS rules; silent on idempotent retry;
+long calls can use a server-issued task id (documented in the 2025-11-25
+revision and the latest text; the 2026-07-28 core pages have no tasks
+page); earlier stream resumption removed in this revision</td>
+<td>G5, G2</td>
+</tr>
+<tr>
+<td>A2A, <a
+href="https://a2a-protocol.org/latest/specification/">specification
+1.0</a></td>
+<td>read (about 80% of the page)</td>
+<td><code>messageId</code> is client-set and duplicate detection by
+<code>messageId</code> is optional; task ids are server-generated; a
+context id may be agent-generated or client-supplied; tasks can be
+re-read</td>
+<td>G5, G2</td>
+</tr>
+<tr>
+<td>IETF, <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">The
+Idempotency-Key HTTP Header Field, draft -08</a></td>
+<td>read</td>
+<td>One header; servers SHOULD return the first outcome, 409 while in
+flight, 422 for a different payload. Internet-Draft, work in
+progress</td>
+<td>G5, G2</td>
+</tr>
+<tr>
+<td>MCP SEP-1686 (Tasks) and the later move of Tasks to an
+extension</td>
+<td>metadata</td>
+<td>Long-running request handling in MCP</td>
+<td>G2</td>
+</tr>
+<tr>
+<td>OpenTelemetry, <a
+href="https://github.com/open-telemetry/semantic-conventions-genai">generative
+AI semantic conventions</a></td>
+<td>read (through a summary)</td>
+<td>Development status; agent and workflow spans, a workflow name
+attribute; no run id, workflow id, step, retry, resume or checkpoint
+attribute (registry read through summaries; a2a and mcp model folders
+not checked)</td>
+<td>G9</td>
+</tr>
+<tr>
+<td>OpenTelemetry, <a
+href="https://opentelemetry.io/docs/specs/semconv/resource/k8s/">Kubernetes
+resource attributes</a>, <a
+href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/k8seventsreceiver">events
+receiver</a> (alpha), <a
+href="https://opentelemetry.io/docs/concepts/signals/traces/">trace
+links</a></td>
+<td>read (through summaries)</td>
+<td>Pod uid as the join key; events as logs; links as the documented way
+to connect later work to earlier work</td>
+<td>G9</td>
+</tr>
+<tr>
+<td>CNCF, <a
+href="https://www.cncf.io/blog/2026/03/23/cloud-native-agentic-standards/">Cloud
+native agentic standards</a>; <a
+href="https://github.com/cncf/k8s-ai-conformance">Certified Kubernetes
+AI Conformance</a></td>
+<td>read 2026-11-12</td>
+<td>Mention agentic workloads; no requirement found on checkpointing,
+resume or graceful termination</td>
+<td>G3</td>
+</tr>
+</tbody>
+</table>
+<p>No standard we found mandates idempotency for agent protocols or
+defines an unknown-outcome state.</p>
+<h2 id="8-how-to-add-a-reference">8. How to add a reference</h2>
+<ol type="1">
+<li>One row, in the section whose question it informs; if it fits none,
+add a section.</li>
+<li>Give the authors, title, venue or preprint id, year and a link.</li>
+<li>State how it was read (read, abstract, metadata, reading queue) and
+say so in anything that cites it.</li>
+<li>Say which gap it informs and one sentence of what it gives. Do not
+write more than was read.</li>
+<li>Statements about what a paper <em>does not</em> cover are hypotheses
+until a second reviewer confirms them.</li>
+<li>Move an entry up from metadata or abstract only after the paper is
+read.</li>
+</ol>
+<h2 id="9-reading-queue-first">9. Reading queue (first)</h2>
+<ol type="1">
+<li>Khan, in full, including the supplement and the artifact (locate it;
+ask the author).</li>
+<li>Burckhardt et al., Durable Functions semantics: record which of the
+architecture document's invariants it already proves.</li>
+<li>ACRFence and Safe to Resume?: the method and the evaluated cases,
+before relying on them.</li>
+<li>Atomix and SagaLLM: what they guarantee about crashes.</li>
+<li>Stonebraker et al., CIDR 2026: the guarantees they add beyond
+durability.</li>
+</ol>
+</body>
+</html>

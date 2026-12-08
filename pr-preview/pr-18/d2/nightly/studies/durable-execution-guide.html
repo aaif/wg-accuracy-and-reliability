@@ -1,0 +1,2848 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Durable execution for agents: an introduction, best practices
+and the open gaps</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../../../assets/site.css" />
+</head>
+<body>
+<div class="wip"><strong>Work in progress.</strong> Nightly build of 2026-12-08, not reviewed or released. Preview of pull request #18.</div>
+<div class="nav"><a href="../../../index.html">All deliverables</a> | <a href="../../../d2/index.html">D2 versions</a> | <a href="../../../d2/nightly/index.html">Nightly</a> | <a href="../../../d2/nightly/d2-single-page.html">Single page</a> | <a href="../../../d2/nightly/d2-deliverable.pdf">PDF</a></div>
+<h1
+id="durable-execution-for-agents-an-introduction-best-practices-and-the-open-gaps">Durable
+execution for agents: an introduction, best practices and the open
+gaps</h1>
+<p><strong>Status:</strong> working document for the question card <a
+href="../cards/Q-PRD-01-durable-execution.html">Q-PRD-01</a>, December
+2026. It is a tutorial and a guide, not a proposal. <strong>It stops at
+the gaps.</strong> What to build or standardise to close them is left to
+the working group. Papers and specifications are in the separate <a
+href="durable-execution-references.html">references</a>.</p>
+<p><strong>Audience.</strong> Teams that run agents in production and
+platform teams that host them; people who evaluate agent systems.</p>
+<p><strong>How sure we are.</strong> Facts about products and standards
+were read in their own documentation or source between 12 November and 8
+December 2026, some through automatic page summaries; each source says
+how it was read (<a href="#sources">Sources</a>). Statements about what
+a product does <em>not</em> do are hypotheses until a second reviewer
+confirms them. Parts marked <em>our inference</em>, <em>our
+recommendation</em>, <em>example</em> or <em>illustrative</em> are not
+facts from a source. Nothing here has been measured by us.</p>
+<hr />
+<h2 id="introduction">Introduction</h2>
+<h3 id="the-problem">The problem</h3>
+<p>One example runs through this guide. A <strong>refund agent</strong>
+reads a customer request, asks a model what to do, looks up the order,
+asks a human to approve a refund over a limit (the human may answer two
+days later), issues the refund through a payment system, emails the
+customer and writes the final answer.</p>
+<p>The process running it (the <strong>worker</strong>) can stop at any
+moment: a crash, a lost machine, a deployment, a scale-down, a timeout.
+Cloud platforms restart things, but a restarted process starts with
+empty memory. Here is what happens if the run simply starts again:</p>
+<table>
+<thead>
+<tr>
+<th>Crash moment</th>
+<th>What goes wrong if the run starts again</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>during the second model call</td>
+<td>the first model call is paid again</td>
+</tr>
+<tr>
+<td>while waiting two days for the human</td>
+<td>the human is asked again</td>
+</tr>
+<tr>
+<td>after the payment system took the money, before the agent heard
+back</td>
+<td>the customer is refunded twice</td>
+</tr>
+<tr>
+<td>between the refund and the email</td>
+<td>nothing records the refund: it is paid again, or the customer is
+never told</td>
+</tr>
+</tbody>
+</table>
+<p>Each row is a different failure: wasted money, a person bothered
+twice, money paid twice, a customer left in the dark. A retry does not
+fix any of them, and restarting the pod does not either.</p>
+<h3 id="what-durable-execution-is">What durable execution is</h3>
+<p><strong>Durable execution</strong> records a run's progress as it
+goes, at every point where the run touches the outside world. After a
+crash, another worker reads the record, skips what is done and continues
+at the first step that has no record. For the refund agent, the record
+says "model call 1 answered X; the order lookup returned Y; the human
+approved on day 3". A new worker serves those answers from the record
+and goes live again at the refund. The software that looks after runs
+this way is a <strong>durable engine</strong> (§1.4).</p>
+<h3 id="why-it-matters-now">Why it matters now</h3>
+<ul>
+<li><strong>Runs are long and costly, and platforms are unstable by
+design.</strong> Spot nodes, rolling updates and autoscaling stop
+workers on purpose. Illustrative arithmetic: a benchmark of 5,000 model
+calls at $0.02 each costs $100; a crash at call 4,200 with no durability
+pays about $84 again (§5.1).</li>
+<li><strong>Agents mostly wait.</strong> The refund agent works for
+seconds and waits two days. A durable run holds no worker while it
+waits, so a deployment can scale to zero between events (§1.7).</li>
+<li><strong>Agents differ from ordinary workflows</strong> in four ways:
+a model asked again can answer differently; a tool call cut off by a
+crash has an unknown outcome; state is large; the waits are humans and
+other agents (§2.2).</li>
+</ul>
+<h3 id="what-this-guide-gives-and-what-it-does-not">What this guide
+gives, and what it does not</h3>
+<p>It gives: the idea and the words (§1), how they map to agents (§2),
+where durability can attach (§3), what exists (§4), when you need it and
+what it costs (§5), a checklist of practices for today (§6), a phasing
+of the work as perspectives (§7), the gaps (§8), and measures you can
+compute today (appendix).</p>
+<p>It does not recommend a product, propose a standard or an
+architecture, or report measurements. A first sketch of a contract and a
+data model is being prepared separately, as one way to close some of the
+gaps; it is not part of this guide.</p>
+<hr />
+<h2 id="1-what-durable-execution-is">1. What durable execution is</h2>
+<h3 id="11-the-idea-record-skip-continue">1.1 The idea: record, skip,
+continue</h3>
+<p><strong>Problem.</strong> The refund agent's worker dies after the
+human approved. The new worker has nothing.</p>
+<p><strong>Why the obvious answers fall short.</strong> Services survive
+restarts by keeping state in a database, but a service request is short
+and forgets everything when it ends. A run is a chain of steps over
+days, and some steps changed the world. Saving "the conversation so far"
+is not enough: it does not say whether the refund call in flight went
+through. Retrying the whole run repeats the effects.</p>
+<p><strong>The idea.</strong> Record the result of each step
+<strong>before</strong> the run uses it. On recovery, re-run the agent's
+logic and answer each step from the record; the first step with no
+record is where the run goes live again.</p>
+<p><strong>On the refund agent.</strong> Crash after the approval: the
+record holds both model answers, the order and the approval. The new
+worker serves them, and no model, order service or human is contacted
+again. The run continues at the refund.</p>
+<p><strong>Cost.</strong> One durable write per step, in the call path,
+and the record must be stored (§5.2).</p>
+<h3 id="12-two-rules-engines-rely-on">1.2 Two rules engines rely on</h3>
+<p><strong>At least once.</strong> If a worker dies in the middle of a
+step, the engine cannot know whether the step finished, so it runs the
+step again. That is safe for "look up order 991". It is not safe for
+"pay the customer 180": done twice, it pays twice.</p>
+<p><strong>Idempotent</strong> means doing it twice has the same effect
+as doing it once. "Set the order status to refunded" is idempotent. "Pay
+the customer 180" is not. To get one effect from a step that may run
+twice, the caller sends an <strong>idempotency key</strong> (a unique
+number for this request) and the receiver ignores a second request with
+the same key. So <em>exactly once effect</em> is built from at least
+once plus a receiver that ignores repeats; it is never given.</p>
+<p><strong>Repeatable logic.</strong> Engines that replay code also
+require the orchestration code to be <strong>deterministic</strong>:
+given the same recorded answers, it must ask for the same steps in the
+same order [S2]. Temporal and Dapr state both rules [S2, S12]; DBOS
+states that its workflow functions must be deterministic [S20] and that
+a step can run again after a crash (its step pages, read at search
+level). Example: if the refund agent's code read the clock ("after 5 pm,
+email instead of refunding"), a replay the next morning would ask for a
+different step than the one recorded.</p>
+<p><strong>Limit for agents.</strong> A model call is neither repeatable
+nor deterministic. It must be recorded and never asked again during
+replay (§2.2).</p>
+<h3 id="13-three-ways-to-bring-a-run-back">1.3 Three ways to bring a run
+back</h3>
+<p><strong>Problem.</strong> Three mechanisms are often all called
+"resume". They keep different things, and only one knows whether the
+refund happened.</p>
+<ul>
+<li>A <strong>checkpoint</strong> is a saved copy of the run's state at
+one point.</li>
+<li>A <strong>history</strong> (some engines call it a
+<strong>journal</strong>) is the ordered record of what each step
+returned. <strong>Replay</strong> is re-running the logic and answering
+each step from the history.</li>
+<li>A <strong>response cache</strong> keeps model answers keyed by the
+request text, and can serve them on any run.</li>
+</ul>
+<p>The table compares them; read each row as a question you would ask
+after a crash.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Checkpoint (state)</th>
+<th>History replay</th>
+<th>Cache replay</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kept</td>
+<td>a copy of the state at a position</td>
+<td>what each boundary returned, in order</td>
+<td>answers keyed by request content</td>
+</tr>
+<tr>
+<td>Restore work</td>
+<td>read the state; no re-compute</td>
+<td>re-run the logic, answering boundaries from the record</td>
+<td>re-run the logic, answering model calls from the cache</td>
+</tr>
+<tr>
+<td>Knows whether an effect happened</td>
+<td>no</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>A changed request</td>
+<td>not applicable</td>
+<td>detected (a divergence)</td>
+<td>a miss: the model is called again</td>
+</tr>
+<tr>
+<td>Reuse across runs</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Storage grows with</td>
+<td>state size</td>
+<td>number of steps</td>
+<td>distinct requests</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>divergence</strong> is replay asking for a step that
+differs from the recorded one, for example "refund 200" where the record
+says "refund 180".</p>
+<p>On the refund agent, the difference shows at each crash moment:</p>
+<table>
+<thead>
+<tr>
+<th>Crash moment</th>
+<th>Checkpoint only</th>
+<th>History (step level)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>second model call</td>
+<td>resumes at the last checkpoint; the call repeats</td>
+<td>the finished first call is served from the record; only the cut-off
+call repeats</td>
+</tr>
+<tr>
+<td>waiting for the human</td>
+<td>resumes waiting; needs a wake-up</td>
+<td>the question and any answer are recorded; the wait holds no
+worker</td>
+</tr>
+<tr>
+<td>after the payment system took the money</td>
+<td>cannot tell; may refund again</td>
+<td>the step is found <em>started but not finished</em>: outcome
+unknown; the tool's declared rule decides (repeat with the same key, ask
+the payment system, ask a human)</td>
+</tr>
+<tr>
+<td>between refund and email</td>
+<td>cannot tell</td>
+<td>the refund step is finished in the record; only the email runs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Each fails alone.</strong> A checkpoint says <em>where</em>
+the run is, cheaply, but not <em>what happened</em> outside. A history
+says what happened but costs replay time. A cache saves model cost but
+has no position and no effects: it cannot protect a refund. Systems
+therefore combine them: restore the latest checkpoint, replay only the
+records after it, and store each payload once (event sourcing with
+snapshots is the same idea [S40]). The knob is the checkpoint interval:
+frequent checkpoints mean little replay but more writes.</p>
+<h3 id="14-who-does-what-harness-runtime-engine-store-recorder">1.4 Who
+does what: harness, runtime, engine, store, recorder</h3>
+<p><strong>Problem.</strong> "Kubernetes restarts it" is the usual
+answer to "who resumes the refund agent?". Kubernetes restarts the pod,
+not the run. Five parts are easy to confuse; each has one job. The table
+gives each job and what it does for the refund agent.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Its job</th>
+<th>For the refund agent</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Harness</strong></td>
+<td>the agent's own logic and loop: decides the next step, calls the
+boundaries; hooks live here</td>
+<td>the code that decides "now ask the human"</td>
+<td>an agent framework or loop</td>
+</tr>
+<tr>
+<td><strong>Runtime</strong></td>
+<td>executes processes: starts, stops, schedules and scales them; sends
+stop signals; reports node and pod events</td>
+<td>Kubernetes running the worker pod and telling it to stop before a
+drain</td>
+<td>Kubernetes, a serverless platform, a plain process manager</td>
+</tr>
+<tr>
+<td><strong>Durable engine</strong></td>
+<td>owns runs, wakes them (timers, signals), retries steps</td>
+<td>remembers that run 42 is waiting for the human and wakes it when the
+answer arrives</td>
+<td>Temporal, Dapr Workflow, Restate, DBOS</td>
+</tr>
+<tr>
+<td><strong>Store</strong></td>
+<td>keeps the data: history, checkpoints, payloads</td>
+<td>the database where run 42's record lives</td>
+<td>a database, an object store, an engine's own store</td>
+</tr>
+<tr>
+<td><strong>Recorder</strong></td>
+<td>writes the record at each boundary, before the result is used</td>
+<td>the hook that writes "refund step started" before calling the
+payment system</td>
+<td>a hook in the harness, or the engine's step wrapper</td>
+</tr>
+</tbody>
+</table>
+<p>What the platform and the engines do, from their documentation:</p>
+<ul>
+<li><strong>Kubernetes manages pods, not runs.</strong> It reschedules
+lost pods, warns a worker before stopping it (a grace period) and limits
+how many pods are disrupted at once, but nothing on it saves or restores
+a run's state [S43]. Autoscalers add or remove replicas without knowing
+which hold work in flight [S43].</li>
+<li><strong>Engines sit above it.</strong> Argo Workflows (CNCF
+graduated) runs a workflow of containers and can retry a whole step
+[S46]. Dapr Workflow (CNCF graduated) runs in a sidecar, keeps each
+run's history in a state store, runs each activity at least once and
+offers durable timers and external events [S1, S2]. Temporal, Restate
+and DBOS are vendor projects with the same family of guarantees [S12,
+S17, S18, S20].</li>
+<li>So durable execution is a layer between the application and the
+platform: the platform keeps workers alive; the engine keeps runs
+alive.</li>
+</ul>
+<p><strong>Do you need an engine?</strong> Durability has two halves.
+The <strong>record</strong> (recorder plus store) says what happened and
+where the run was. The <strong>control</strong> (engine) says who runs
+it and when it wakes.</p>
+<ul>
+<li><strong>Record alone</strong> gives resume: a worker started with
+the run's id restores and continues. Something must start it, by hand or
+because the platform restarted the pod. Enough for a single machine or a
+short wait.</li>
+<li><strong>Control</strong> adds what the record cannot: one owner
+across replicas (so two workers do not both pay), wake-up on an event or
+a timer (the approval on day 3), retries, and waits that hold no
+worker.</li>
+<li><strong>Many products bundle</strong> the record and the control
+(Temporal, Dapr: the history sits in a store they manage). Some also
+bundle the runtime: managed platforms that offer durable functions or
+workflows as a service (reported in earlier research; not re-verified
+here). <strong>Plain Kubernetes is not durable for runs</strong>, but it
+can be made durable by adding an engine, or a small supervisor plus a
+store.</li>
+<li>The halves can use different products (an engine for control, an
+object store for payloads), which keeps payloads out of an engine's
+size-limited history (§4.5).</li>
+</ul>
+<h3 id="15-boundaries-as-handles-and-the-primitives">1.5 Boundaries as
+handles, and the primitives</h3>
+<p>A <strong>boundary</strong> is a point where a run touches something
+outside itself: a model, a tool, another agent, a human, a timer. It
+works like a <strong>file descriptor</strong> in an operating system:
+the harness never touches the outside directly; it holds a handle and
+writes a request, reads an answer, or waits for an event. Durable
+execution then does for an agent what record-and-replay debuggers do for
+a program: it records the results of the "system calls" that cross the
+boundary [S34].</p>
+<p>The <strong>primitives</strong> are the few operations a harness uses
+on a handle. The table says what each records, with the refund step that
+uses it.</p>
+<table>
+<thead>
+<tr>
+<th>Primitive</th>
+<th>Like in an operating system</th>
+<th>What is recorded</th>
+<th>Refund agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>call(boundary, request)</code></td>
+<td>a blocking system call</td>
+<td>request digest and the result</td>
+<td>a model call; the order lookup; the payment</td>
+</tr>
+<tr>
+<td><code>wait(boundary)</code></td>
+<td>read or poll on a handle</td>
+<td>the event that arrived</td>
+<td>the human's approval</td>
+</tr>
+<tr>
+<td><code>timer(duration)</code></td>
+<td>a timer</td>
+<td>the wake-up</td>
+<td>"remind the approver after 24 hours"</td>
+</tr>
+<tr>
+<td><code>clock</code>, <code>random</code>, <code>new_id</code></td>
+<td>clock and random system calls</td>
+<td>the value, so replay returns the same one</td>
+<td>the refund's reference number</td>
+</tr>
+<tr>
+<td><code>spawn(child)</code></td>
+<td>fork</td>
+<td>the child run's id and result</td>
+<td>a sub-agent that drafts the email</td>
+</tr>
+<tr>
+<td><code>send(peer, message)</code></td>
+<td>write to a handle</td>
+<td>the message and its id</td>
+<td>"pay 180" to a separate payments agent</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>request digest</strong> is a short fingerprint of the
+request, used to check that replay asks the same thing. Events matter as
+much as calls: most of an agent's time is spent waiting on a handle, and
+what wakes it is an event.</p>
+<h3 id="16-what-a-run-leaves-behind-and-who-looks-after-it">1.6 What a
+run leaves behind, and who looks after it</h3>
+<p>A run produces several kinds of data. They differ in what they are
+for, who writes them and who looks after them.</p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>What it is</th>
+<th>Needed for</th>
+<th>Written by</th>
+<th>Looked after by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>the agent's specification and tool declarations at start</td>
+<td>resume on the same logic; replay</td>
+<td>start</td>
+<td>store (by reference)</td>
+</tr>
+<tr>
+<td>Run and control data</td>
+<td>run id, status, owner and lease, signals, timers, child links</td>
+<td>ownership, wake, retries</td>
+<td>engine</td>
+<td>engine</td>
+</tr>
+<tr>
+<td>History</td>
+<td>one record per boundary crossing</td>
+<td>resume without repeating steps; replay; audit</td>
+<td>recorder</td>
+<td>store</td>
+</tr>
+<tr>
+<td>State (checkpoint)</td>
+<td>the harness's working state: conversation, state-machine state,
+extension state (budget counters, pending approvals, queued user
+instructions, tool state), inboxes</td>
+<td>quick restore</td>
+<td>harness</td>
+<td>store</td>
+</tr>
+<tr>
+<td>Payloads</td>
+<td>request and result bodies, state chunks</td>
+<td>everything above, by reference</td>
+<td>recorder, harness</td>
+<td>store (once, by content hash)</td>
+</tr>
+<tr>
+<td>Reusable derived data</td>
+<td>response cache, summaries, indexes</td>
+<td>saving cost across runs</td>
+<td>harness, cache</td>
+<td>store</td>
+</tr>
+<tr>
+<td>External memory</td>
+<td>long-term memory, files, vector stores</td>
+<td>the agent's knowledge</td>
+<td>harness</td>
+<td>its own system</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>events, traces, metrics</td>
+<td>operations, debugging</td>
+<td>harness, engine, platform</td>
+<td>observability stack</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>credentials</td>
+<td>never stored in the record</td>
+<td></td>
+<td>a secret manager</td>
+</tr>
+</tbody>
+</table>
+<p>Example: for the refund agent, "run 42 waits for approval, wakes at
+the latest on day 4" is control data; "the order lookup returned order
+991, 180 euros" is history; the conversation is state; the payment
+system's API key is a secret and never enters the record. The runtime
+holds no run data. History, state and cache all point at the same
+payloads, so a payload is stored once. The draft contract (§9) gives the
+model in detail.</p>
+<h3
+id="17-two-values-reliability-on-an-unstable-platform-and-waiting-for-free">1.7
+Two values: reliability on an unstable platform, and waiting for
+free</h3>
+<ul>
+<li><strong>Reliability.</strong> Platforms are unstable by design: spot
+and preemptible nodes, rolling updates, drains, autoscaling. A run that
+lasts hours or costs real money (a benchmark of thousands of calls) must
+continue through them without repaying finished work or repeating
+finished effects.</li>
+<li><strong>Efficiency.</strong> Agents spend most of their wall-clock
+time waiting: for models, tools, humans and other agents (our
+observation; the wait-cost measure in the appendix lets you check it). A
+durable run holds no worker while it waits. If something outside the
+worker holds the timers and events and starts a worker when one arrives
+(an engine, or an event-driven autoscaler plus a store; KEDA's
+documentation says it can scale a deployment to zero when no messages
+are pending and back up from zero when they arrive [S43]), a deployment
+can <strong>scale to zero</strong> between events. Cost falls to the
+worker-seconds actually used. Illustrative arithmetic: 1,000 refund runs
+each waiting two days for approval hold 1,000 workers for two days if
+each wait blocks a process; with durable waits they hold none until an
+answer arrives.</li>
+<li><strong>Reactive agents.</strong> This is the same idea as an agent
+that acts when an event arrives (a message, a webhook, a human reply)
+instead of idling in a process. Durable execution gives such an agent a
+history and a state to wake up with.</li>
+<li><strong>Caveat.</strong> Scale to zero needs a wake-up and a start
+path; not every engine's workers can scale to zero (not verified per
+product).</li>
+</ul>
+<h3 id="18-the-words-in-one-place">1.8 The words, in one place</h3>
+<p>Every term is defined where it first appears; this table collects
+them, with the refund meaning.</p>
+<table>
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+<th>Refund agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>run</td>
+<td>one execution from a request to an outcome, with an id that outlives
+any process</td>
+<td>run 42: one customer's refund</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>the process that currently drives a run</td>
+<td>the pod handling run 42 today</td>
+</tr>
+<tr>
+<td>step</td>
+<td>one interaction with the outside world (engines say
+<em>activity</em>)</td>
+<td>the payment call</td>
+</tr>
+<tr>
+<td>turn</td>
+<td>one user input and the agent's work until it answers or waits</td>
+<td>from the request to "waiting for approval"</td>
+</tr>
+<tr>
+<td>lease, fencing token</td>
+<td>a time-limited claim that a worker owns a run, and a number that
+grows with each new claim, so a paused old owner's writes are
+refused</td>
+<td>worker A paused, worker B took over with a higher number; A wakes
+and cannot record a second refund</td>
+</tr>
+<tr>
+<td>outcome unknown</td>
+<td>the worker crashed during an effect and does not know whether it
+happened</td>
+<td>the payment system took the money; the reply was lost</td>
+</tr>
+<tr>
+<td>effect</td>
+<td>a change a tool makes in the world</td>
+<td>money moved; an email sent</td>
+</tr>
+<tr>
+<td>signal</td>
+<td>an input that arrives while the run waits</td>
+<td>the approval</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-how-it-maps-to-agents">2. How it maps to agents</h2>
+<h3 id="21-the-mapping">2.1 The mapping</h3>
+<p>Ordinary workflow engines already have a word for every part of an
+agent run. Read the table left to right: the engine's term, what it is
+in an agent, and the refund case.</p>
+<table>
+<thead>
+<tr>
+<th>Ordinary workflow</th>
+<th>Agent run</th>
+<th>Refund agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>activity</td>
+<td>a model call; a tool call; a call to another agent</td>
+<td>ask the model; pay; email</td>
+</tr>
+<tr>
+<td>signal, external event</td>
+<td>a human answer; a user input or steering; a peer's reply</td>
+<td>the approval</td>
+</tr>
+<tr>
+<td>timer</td>
+<td>a wait for a human or a scheduled wake</td>
+<td>the approval deadline</td>
+</tr>
+<tr>
+<td>history</td>
+<td>the trajectory: prompts, answers, tool results</td>
+<td>everything the run saw</td>
+</tr>
+<tr>
+<td>workflow code (deterministic)</td>
+<td>the agent's own logic between calls: plan, choose a tool, assemble
+context</td>
+<td>"if the amount is over the limit, ask a human"</td>
+</tr>
+<tr>
+<td>child workflow</td>
+<td>a delegated or spawned agent</td>
+<td>the email-drafting sub-agent</td>
+</tr>
+<tr>
+<td>versioning</td>
+<td>a changed model, prompt or tool schema under in-flight runs</td>
+<td>a new prompt deployed while run 42 waits</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-what-is-different">2.2 What is different</h3>
+<ol type="1">
+<li><strong>A model call is not repeatable.</strong> Asked again, the
+answer can differ. A replayed run must return the <em>recorded</em>
+answer, and the agent's logic between calls must make the same decisions
+from the same inputs, or replay asks for a step that is not the next
+recorded one. Prompts that include clocks, tool lists in dictionary
+order or file reads break this quietly. <em>Example:</em> the refund
+agent's prompt includes today's date; on replay the prompt differs, so a
+cache keyed by the prompt misses and the model may now decide "refund
+200".</li>
+<li><strong>A restored agent may ask for a different request</strong> at
+the same step than before the crash. A retry protection that assumes the
+request is identical (a key derived from the content) is then defeated
+[S30]. <em>Example:</em> "refund 180" becomes "refund 180 plus a 20
+goodwill credit"; a key computed from the text is new, so the payment
+system pays again.</li>
+<li><strong>The outcome of a tool call in flight is unknown</strong>,
+and no protocol we checked requires a receiver to treat a repeated
+request as the same request (§4.4). At least once is the wrong default
+for a refund.</li>
+<li><strong>The long waits are humans and other agents</strong>, not
+timers. An answer can arrive after the run has moved to another worker,
+or arrive twice. A peer's reply can be lost when either side dies.
+<em>Example:</em> the approver clicks "approve" twice; the run must
+apply it once.</li>
+<li><strong>State is large and grows.</strong> A conversation is
+append-only; saving it whole at every step costs the square of its
+length.</li>
+<li><strong>Prompts and answers become stored data</strong>, which
+raises privacy and retention questions that ordinary workflow payloads
+often do not. <em>Example:</em> the customer's name, order and complaint
+now sit in the store.</li>
+<li><strong>Correctness is not completion.</strong> A run that completes
+after a restart can still have a wrong outcome (a duplicate effect, a
+different path). The measure that matters is whether the outcome is
+right: one refund and one email, not "the run finished".</li>
+<li><strong>Teams of agents</strong> exchange messages; a consistent
+restore needs the messages in flight, not only each agent's state.
+<em>Example:</em> if the refund is split between a triage agent and a
+payments agent, a "pay 180" message in flight must be neither lost nor
+processed twice.</li>
+</ol>
+<h3 id="23-what-can-be-reused-and-what-cannot">2.3 What can be reused,
+and what cannot</h3>
+<p>Most of the machinery exists; a few of its assumptions do not hold
+for agents.</p>
+<table>
+<thead>
+<tr>
+<th>Reusable as is</th>
+<th>Not reusable as is (and why, on the refund agent)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the <strong>engines</strong>: durable timers, signals and external
+events, retries with backoff, child runs, history, versioning markers
+and, in some, replay tooling (a Temporal replayer [S14]; Dapr's
+<code>workflow rerun</code> command, which starts a new instance from a
+chosen history event [S52])</td>
+<td>the assumption that activity code is deterministic or repeatable:
+the model call is neither</td>
+</tr>
+<tr>
+<td>the <strong>practice of idempotency</strong>: keys, receivers that
+ignore repeats, reconciliation by asking the receiver</td>
+<td>at least once as a default for effects: it refunds twice</td>
+</tr>
+<tr>
+<td><strong>event sourcing with snapshots</strong> [S40];
+<strong>write-ahead log plus snapshot</strong> recovery [S39]</td>
+<td>per-pod health as a proxy for run health: the pod is healthy while
+run 42 is stuck</td>
+</tr>
+<tr>
+<td><strong>Kubernetes mechanics</strong>: grace periods, disruption
+budgets, readiness, autoscaling signals [S43]</td>
+<td>request-content keys as the only protection: a changed request gets
+a new key (§2.2 item 2)</td>
+</tr>
+<tr>
+<td><strong>fault injection tools</strong> (Chaos Mesh, Litmus,
+Toxiproxy); <strong>observability stacks</strong> (OpenTelemetry), with
+the limits in §4.6; <strong>sagas</strong> for compensation where it
+applies</td>
+<td>standard telemetry as a way to see one run across pod, engine and
+agent (§4.6)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24-where-it-fits-in-the-lifecycle">2.4 Where it fits in the
+lifecycle</h3>
+<p>D2 <a href="../06-evaluation-across-the-lifecycle.html">§6</a> names
+five stages. Durable execution matters most in deployment, operations
+and recovery. The same record that makes recovery possible also makes
+development cheaper: a failed run can be replayed offline. The table
+gives, per stage, the job, a refund or benchmark example, the tools, and
+what to look at.</p>
+<table>
+<thead>
+<tr>
+<th>Stage (D2 §6)</th>
+<th>What durable execution is for</th>
+<th>Example (refund agent, 5,000-call benchmark)</th>
+<th>What it uses</th>
+<th>What to look at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Research and selection</td>
+<td>choose a level and an engine or framework from the cost of a crash
+and the cost of protection (§5)</td>
+<td>decide step level for the benchmark, turn level for the refund
+desk</td>
+<td>the guide in §5; engine and framework documentation</td>
+<td>cost of a crash versus overhead</td>
+</tr>
+<tr>
+<td>Development and integration</td>
+<td>declare how safe each tool is to repeat; make the agent's own logic
+repeatable; <strong>debug by replay</strong></td>
+<td>replay a failed run offline, every boundary answered from the
+record, no model, tool or human contacted; step through it or rewind to
+step 12</td>
+<td>recorded runs; a replay tool (a Temporal replayer, LangGraph time
+travel [S14, S22])</td>
+<td>divergences; steps replayed</td>
+</tr>
+<tr>
+<td>Pre-production validation</td>
+<td><strong>fault injection</strong> and regression</td>
+<td>kill a worker mid-step, drain a node, partition a worker, roll out a
+new version; compare the effects ledger with the crash-free run</td>
+<td>fault injection tools; an effects ledger; recorded runs as
+regression tests</td>
+<td>run survival; duplicate effects; time to safe state</td>
+</tr>
+<tr>
+<td>Deployment and operations</td>
+<td>resume after pod loss, rolling update, scale-in; waits that hold no
+worker</td>
+<td>a pod is replaced at call 4,200 and the run continues; 1,000 runs
+wait for approval with zero workers</td>
+<td>the engine; aligned shutdown budgets; scaling signals</td>
+<td>run survival; drain success; wait cost; trace join coverage</td>
+</tr>
+<tr>
+<td>Recovery and improvement</td>
+<td>resolve an unknown outcome; rerun from a step; turn incidents into
+tests</td>
+<td>the refund call was cut off: ask the payment system by key, record
+the answer, continue; save the incident run as a regression test</td>
+<td>outcome-unknown rule per tool; rerun from a step; recorded runs</td>
+<td>unknown-outcome rate and resolution; divergence rate</td>
+</tr>
+</tbody>
+</table>
+<p>An <strong>effects ledger</strong> is a count of what really happened
+in the world (refunds actually paid, emails actually sent), kept by the
+system of record. It is the only honest way to count duplicates.</p>
+<h2 id="3-where-durability-can-attach-and-how-deep-it-can-see">3. Where
+durability can attach, and how deep it can see</h2>
+<p><strong>Problem.</strong> You already have a refund agent written in
+some framework. Where do you put the recorder? A system can only protect
+what it can see, so the choice sets what is protected.</p>
+<p><strong>Why one place is not obviously right.</strong> The outermost
+place needs no code change but sees little. The deepest place sees
+everything but means rewriting the agent for one engine.</p>
+<p>Four places exist. The first table says how each works and what it
+sees; the second compares them on cost and coverage.</p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>How it works</th>
+<th>Sees</th>
+<th>Cannot</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Treat the whole agent as one step</strong></td>
+<td>the engine runs the unmodified agent for a turn and records the
+turn's result</td>
+<td>turn start and end</td>
+<td>anything inside the turn</td>
+<td>a published Goose agent made durable per conversation turn on Dapr
+[S44]</td>
+</tr>
+<tr>
+<td><strong>B. Hook the harness's own call points</strong></td>
+<td>the agent harness exposes points for model calls, tool calls, inputs
+and waits; a recorder sits there</td>
+<td>every boundary and input, whatever protocol is below</td>
+<td>nothing, if the harness exposes the points; but needs its
+cooperation</td>
+<td>framework persistence at node level (LangGraph checkpointers [S21]);
+harnesses with middleware</td>
+</tr>
+<tr>
+<td><strong>C. Let the engine own the loop</strong></td>
+<td>the loop is rewritten as the engine's workflow; each model or tool
+call is an engine step</td>
+<td>every boundary, in the engine's terms</td>
+<td>portability: one rewrite per framework per engine</td>
+<td>Dapr Agents (model calls as workflow activities [S1]); frameworks
+running on Temporal, Restate, DBOS or Dapr [S14, S18]</td>
+</tr>
+<tr>
+<td><strong>D. Proxy or gateway</strong> in front of model and tool
+servers</td>
+<td>traffic is recorded where it passes</td>
+<td>requests and responses (our inference)</td>
+<td>user inputs, human answers, which step a call belongs to, resuming
+the agent</td>
+<td>LLM and tool gateways (not examined)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+<th>D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Needs changes to the agent</td>
+<td>no</td>
+<td>harness must expose points</td>
+<td>yes (rewrite)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Protects effects inside a turn</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+<td>partly</td>
+</tr>
+<tr>
+<td>Covers inputs and humans</td>
+<td>at turn edges</td>
+<td>yes</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Works across frameworks</td>
+<td>yes</td>
+<td>one contract, many harnesses</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Cost per step</td>
+<td>none</td>
+<td>one write</td>
+<td>one engine round trip</td>
+<td>one hop</td>
+</tr>
+<tr>
+<td>Resumes the agent</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the refund agent</strong> (<em>our inference</em>). With
+A, a crash between the refund and the email redoes the whole turn, so
+the refund repeats unless the payment system honours a key. With B or C,
+the refund step is in the record, so only the email runs. With D, the
+gateway sees the payment request but does not know it is the payment
+step (turn 2, step 1) of run 42, and it cannot restart the agent.</p>
+<p><strong>Limit.</strong> This sets the ladder in §7: A reaches turn
+level; B and C reach step level (C for one engine only); D alone cannot
+give a resumable run.</p>
+<h2 id="4-landscape">4. Landscape</h2>
+<p>What exists, by kind, taken from the cited documentation; a product's
+own claims are quoted as its claims. Each subsection answers one
+question about the refund agent: which engine or framework resumes it,
+what the platform does, whether the payment call is protected on the
+wire, where the record lives, whether you can see what happened, and how
+anyone has tested it.</p>
+<h3 id="41-engines">4.1 Engines</h3>
+<p>Read the middle column as "how would this engine bring run 42
+back".</p>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>How it resumes</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Temporal</td>
+<td>replays deterministic code against a recorded event history</td>
+<td>activities may run more than once and should be idempotent; payload
+and history limits; External Storage for large payloads (public preview)
+[S12, S13]</td>
+</tr>
+<tr>
+<td>Dapr Workflow (CNCF)</td>
+<td>replays deterministic code against a history kept in a state store;
+activities at least once</td>
+<td>durable timers, events, child workflows; history size bound by the
+sidecar body limit; history format internal [S1, S2, S3, S8]</td>
+</tr>
+<tr>
+<td>Restate</td>
+<td>journals each step; replays the journal</td>
+<td>log-based storage [S17, S18]</td>
+</tr>
+<tr>
+<td>DBOS</td>
+<td>checkpoints each step's output in Postgres</td>
+<td>steps may run more than once [S19, S20]</td>
+</tr>
+<tr>
+<td>Argo Workflows (CNCF)</td>
+<td>re-runs a failed step (container)</td>
+<td>not a replay engine [S46]</td>
+</tr>
+</tbody>
+</table>
+<p>All five may run a step twice, so the payment step needs a key or a
+declared rule in every one of them.</p>
+<h3 id="42-agent-frameworks-and-harnesses">4.2 Agent frameworks and
+harnesses</h3>
+<p>Read the last column as "what happens to the call that was in
+flight".</p>
+<table>
+<thead>
+<tr>
+<th>Framework</th>
+<th>Persistence</th>
+<th>Resume behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LangGraph</td>
+<td>checkpointers save graph state per thread</td>
+<td>a node resumes from its beginning, re-running its model and API
+calls (checkpointers and interrupts pages); side effects before an
+interrupt should be idempotent; replay and fork from a past checkpoint
+[S21, S22, S51]</td>
+</tr>
+<tr>
+<td>Dapr Agents</td>
+<td>engine-owned loop</td>
+<td>model calls run as workflow activities [S50]</td>
+</tr>
+<tr>
+<td>Pydantic AI</td>
+<td>supports several engines</td>
+<td>one framework on one engine is the documented pattern [S45]</td>
+</tr>
+<tr>
+<td>kagent</td>
+<td>snapshot and revert</td>
+<td>restores the last durable snapshot without replaying the input;
+nothing retries the interrupted turn (an <code>automaticRecovery</code>
+session setting, off by default, can start the restore itself) [S47,
+runtime page]</td>
+</tr>
+<tr>
+<td>Goose on Dapr (a demo)</td>
+<td>turn as one activity</td>
+<td>finished turns kept, interrupted turn continues; effects inside need
+the application's safeguards [S44]</td>
+</tr>
+<tr>
+<td>AutoGen, CrewAI, LangChain, LlamaIndex</td>
+<td>their own</td>
+<td>not examined here; a measured study exists for several [S29]</td>
+</tr>
+</tbody>
+</table>
+<p><em>Example:</em> if the refund call sits inside a LangGraph node
+with other calls, a resume re-runs the whole node, refund included.</p>
+<h3 id="43-platform">4.3 Platform</h3>
+<p>Kubernetes (pod lifecycle, disruptions, eviction), KEDA (event-driven
+autoscaling), Kueue (batch admission and preemption): none knows about
+runs [S43]. CNCF's agentic standards post and the Kubernetes AI
+conformance programme mention agentic workloads; we found no requirement
+on checkpointing, resume or graceful termination [S48, S49]. For the
+refund agent: Kubernetes will replace the pod, but nothing in it knows
+that run 42 was in the middle of a payment.</p>
+<h3 id="44-protocols">4.4 Protocols</h3>
+<p><strong>Problem.</strong> The payment reply was lost. Can the agent
+send the request again safely? Only if the protocol or the receiver
+promises to ignore a repeat. The table asks three questions per
+protocol: can the client send a key, does the specification require the
+server to treat a repeat as the same request, and can the client read
+the result of a call that was in flight.</p>
+<table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>A client key</th>
+<th>Repeat safe by the spec</th>
+<th>Re-read an in-flight result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP (2026-07-28)</td>
+<td>no field; a key in <code>_meta</code> is allowed (a prefix whose
+second label is <code>modelcontextprotocol</code> or <code>mcp</code> is
+reserved; <code>progressToken</code>, <code>traceparent</code>,
+<code>tracestate</code>, <code>baggage</code> are reserved names)</td>
+<td>no idempotency or dedup text found on the basic, transports and
+tools pages</td>
+<td>MCP tasks (server-issued task id) were in the 2025-11-25 revision;
+in 2026-07-28 no tasks page exists at the core path and the extension
+was not read; earlier stream resumption was removed in this revision
+[S23]</td>
+</tr>
+<tr>
+<td>A2A 1.0</td>
+<td><code>messageId</code>, client-set (task ids are server-generated; a
+context id may be generated by the agent or supplied by the client)</td>
+<td>send "MAY be idempotent"; agents "may" use <code>messageId</code> to
+detect duplicates; never required</td>
+<td>yes once a task exists [S24]</td>
+</tr>
+<tr>
+<td>SLIM (draft)</td>
+<td>session and message ids</td>
+<td>unverified</td>
+<td>unverified</td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td>none documented for the request</td>
+<td>unverified</td>
+<td>background Responses by id; synchronous: no</td>
+</tr>
+<tr>
+<td>Anthropic, Gemini (synchronous)</td>
+<td>none documented</td>
+<td>unverified</td>
+<td>no or unverified; their batch APIs can be retrieved by id</td>
+</tr>
+<tr>
+<td>HTTP <code>Idempotency-Key</code> (IETF draft -08)</td>
+<td>yes</td>
+<td>servers SHOULD return the first outcome, 409 while in flight, 422
+for a different payload [S25]</td>
+<td>not its purpose</td>
+</tr>
+</tbody>
+</table>
+<p><strong>No protocol requires a receiver to treat a repeated request
+as the same request.</strong> If the refund agent sends "refund 180"
+twice because a reply was lost, no standard makes the payment system pay
+once. Some servers do (payment APIs with an idempotency header); an
+Internet-Draft describes one header with "should" wording; the agent
+protocols leave it to the application. A key is therefore a hint a
+receiver may honour, never a guarantee.</p>
+<h3 id="45-storage">4.5 Storage</h3>
+<p><strong>Problem.</strong> Run 42's record must live somewhere that
+survives the worker, holds large payloads (a long conversation), and
+stops two workers from overwriting each other. The table says, per
+system, where the history lives, how large payloads are handled, what
+tool it gives against concurrent writers, and whether the application
+can keep its own data next to it.</p>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Where history lives</th>
+<th>Large payloads</th>
+<th>Concurrency primitive offered</th>
+<th>App can store its own blobs in the same store</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dapr workflow</td>
+<td>actor state store (Redis, PostgreSQL, MySQL, SQLite and others), one
+key per event, layout documented as internal [S1, S8]</td>
+<td>inline up to the sidecar body limit (4 MiB); the docs recommend
+references [S3]</td>
+<td>ETag and transactions on stores that support them [S4, S5]</td>
+<td>yes, through the state API, with an app-id key prefix [S4, S6]</td>
+</tr>
+<tr>
+<td>Temporal</td>
+<td>Cassandra, PostgreSQL, MySQL (SQLite for development) [S11]</td>
+<td>2 MB maximum payload for a single request (Cloud limits page);
+history limit 51,200 events or 50 MB (workflow execution limits page);
+External Storage in public preview [S12, S13]</td>
+<td>none offered to the app</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Restate</td>
+<td>replicated log with an embedded store per partition [S17]</td>
+<td>no mechanism found</td>
+<td>none offered to the app</td>
+<td>unverified</td>
+</tr>
+<tr>
+<td>DBOS</td>
+<td>Postgres tables [S19]</td>
+<td>text columns; guidance: object store plus a reference [S20]</td>
+<td>Postgres transactions (internal)</td>
+<td>yes if the same Postgres is used</td>
+</tr>
+<tr>
+<td>LangGraph (Postgres)</td>
+<td>checkpoints, writes and blobs tables</td>
+<td>blobs per (channel, version), deduplicated across checkpoints
+[S21]</td>
+<td>upsert; no etag, no lease</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>Findings: Dapr's key-value API has no key-prefix listing and no
+value-size limits stated in its own documentation [S4, S5, S7]; an
+engine's history is not the application's checkpoint (it holds step
+inputs and outputs and its layout carries no stability promise) [S1,
+S8]; large payloads by reference is already common advice [S3, S13,
+S20]; only LangGraph's saver deduplicates payloads (by version, not by
+content) [S21]; no engine stores payloads by content hash (a name
+computed from the bytes, so equal payloads are stored once).</p>
+<h3 id="46-observability-what-can-and-cannot-be-answered-today">4.6
+Observability: what can and cannot be answered today</h3>
+<p><strong>Problem.</strong> After the crash, the operator wants to
+know: did run 42 survive, did it pay twice, how long did it take? The
+table lists those questions and whether standard telemetry from the
+platform, the engine and the agent harness answers them.</p>
+<table>
+<thead>
+<tr>
+<th>Question after an interruption</th>
+<th>Answerable with standard telemetry?</th>
+<th>What is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Did the run survive?</td>
+<td>partly</td>
+<td>pod restarts are visible; engine counters are aggregate; no
+run-level signal, no run id on pod telemetry</td>
+</tr>
+<tr>
+<td>How long to recover?</td>
+<td>partly</td>
+<td>pod restart gap and engine latency exist, per type or queue, not per
+run</td>
+</tr>
+<tr>
+<td>Resumed in the right place?</td>
+<td>no</td>
+<td>the generative-AI conventions have no resume, checkpoint, step or
+replay attribute</td>
+</tr>
+<tr>
+<td>Was an effect repeated?</td>
+<td>partly</td>
+<td>no standard attempt or idempotency attribute; tool call id is
+optional and provider-supplied; model spans fold retries</td>
+</tr>
+<tr>
+<td>One interruption or many?</td>
+<td>partly</td>
+<td>restarts are counted per container, not per run</td>
+</tr>
+<tr>
+<td>Join pod events with agent spans?</td>
+<td>no</td>
+<td>the pod uid as a resource attribute is the only join key and the
+application must set it</td>
+</tr>
+<tr>
+<td>Join engine and agent traces?</td>
+<td>partly</td>
+<td>Temporal's TypeScript tracing carries trace context through
+Continue-As-New runs, child workflows and activities (Python not
+checked) [S15]; Dapr gives activity code none; no run id shared across
+layers</td>
+</tr>
+</tbody>
+</table>
+<p>Sources: [S10, S15, S16, S26, S27, S28]. The generative-AI
+conventions are in development status; OpenTelemetry says nothing
+specific about spans lasting hours or days; links are its documented way
+to connect later work to earlier work; persisting trace context across a
+restart is left to the application; Dapr and Temporal workflow metrics
+carry no run id. A workaround exists (a custom run-id attribute, a pod
+label, span links) but it is not a standard.</p>
+<h3 id="47-evaluation">4.7 Evaluation</h3>
+<p>No public benchmark for run survival on production engines was found.
+Fault injection tools can create the failures (Chaos Mesh, Litmus,
+Toxiproxy). One preprint tests several agent frameworks with crash
+injection against a six-property resume contract and reports violations
+[S29]; it discusses durable-execution engines in its related work but
+does not probe or compare them, and it has no unknown-outcome state (an
+effect whose acknowledgement is lost counts as fired; effect idempotency
+is outside its contract) [S29]. In refund terms, the third crash moment
+(the payment went through, the reply was lost) is not one of its
+cases.</p>
+<h3
+id="48-where-systems-sit-on-the-ladder-our-reading-of-their-documentation">4.8
+Where systems sit on the ladder (our reading of their
+documentation)</h3>
+<p>Each row places a system on the ladder of §7.2, with the reason.</p>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Level reached (§7)</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Goose on Dapr (demo)</td>
+<td>turn level</td>
+<td>one activity per turn; effects inside need safeguards [S44]</td>
+</tr>
+<tr>
+<td>kagent</td>
+<td>below turn level</td>
+<td>snapshot and revert, no retry of the interrupted turn [S47]</td>
+</tr>
+<tr>
+<td>LangGraph</td>
+<td>between turn and step level</td>
+<td>resume at a node boundary; calls inside the node repeat [S21]</td>
+</tr>
+<tr>
+<td>Dapr Agents, Temporal, Restate, DBOS (for their own steps)</td>
+<td>step level, at least once</td>
+<td>steps recorded; effects left to application keys [S1, S12, S18,
+S20]</td>
+</tr>
+<tr>
+<td>any of them across pod, engine and sidecar</td>
+<td>not at the cluster level</td>
+<td>shutdown budgets and retries are not aligned across layers (§8,
+G3)</td>
+</tr>
+<tr>
+<td>any of them for a group of agents</td>
+<td>not at the team level</td>
+<td>child workflows exist; a consistent cut of agents with messages in
+flight was not found</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-a-guide-when-you-need-it-when-you-do-not">5. A guide: when you
+need it, when you do not</h2>
+<h3 id="51-when-do-you-need-it">5.1 When do you need it?</h3>
+<p><strong>Problem.</strong> Durability has a cost (§5.2). Paying it for
+every run is waste; skipping it for the refund agent is a double
+payment. Two examples set the poles.</p>
+<ul>
+<li><strong>The refund agent needs it.</strong> It moves money, waits
+two days for a human, and calls a model more than once. Three of its
+four crash moments cost money or trust.</li>
+<li><strong>A quick chat answer does not</strong> (<em>example</em>).
+"What are your opening hours?" takes two seconds, reads one page and
+changes nothing. If the worker dies, the user asks again. Recording it
+costs more than losing it.</li>
+</ul>
+<p>The table generalises: find the row that matches your runs.</p>
+<table>
+<thead>
+<tr>
+<th>If your runs...</th>
+<th>Then durable execution is...</th>
+<th>Level to aim for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>last seconds, can be retyped, have no effects</td>
+<td>not needed</td>
+<td>none</td>
+</tr>
+<tr>
+<td>last minutes to hours and cost real money in model calls</td>
+<td>worth it</td>
+<td>turn or step level</td>
+</tr>
+<tr>
+<td>change the world (money, records, messages)</td>
+<td>needed, with effect declarations</td>
+<td>step level</td>
+</tr>
+<tr>
+<td>wait for humans for hours or days</td>
+<td>needed for the waits</td>
+<td>any level with durable waits</td>
+</tr>
+<tr>
+<td>are a benchmark of thousands of calls</td>
+<td>worth it: a late crash is costly, the record is small beside the
+spend</td>
+<td>step level</td>
+</tr>
+<tr>
+<td>run in many pods that are replaced during the run (rolling updates,
+drains, spot instances)</td>
+<td>needed</td>
+<td>step level plus aligned shutdown</td>
+</tr>
+<tr>
+<td>are teams of agents exchanging messages</td>
+<td>needed for the messages</td>
+<td>team level (not available off the shelf)</td>
+</tr>
+</tbody>
+</table>
+<p>Illustrative arithmetic, not a measurement: a benchmark of 5,000
+model calls at $0.02 each costs $100. A crash at call 4,200 with no
+durability re-pays about $84. At turn level (10 calls per task) it
+re-pays at most about $0.20. At step level at most one call.</p>
+<h3 id="52-what-it-costs">5.2 What it costs</h3>
+<p>Each row is a cost you take on, where it shows, how to measure it,
+and what it means for the refund agent.</p>
+<table>
+<thead>
+<tr>
+<th>Cost</th>
+<th>Where it shows</th>
+<th>How to measure</th>
+<th>On the refund agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>latency</td>
+<td>one durable write per step, in the call path</td>
+<td>added milliseconds per step, p50 and p99</td>
+<td>about seven writes per run (illustrative); small beside a two-day
+wait</td>
+</tr>
+<tr>
+<td>storage</td>
+<td>history, checkpoints, payloads</td>
+<td>bytes per run; stored bytes over unique bytes</td>
+<td>prompts, answers and the conversation per run</td>
+</tr>
+<tr>
+<td>a repeatability rule</td>
+<td>the agent's own logic must make the same decisions from the same
+inputs</td>
+<td>divergences per 1,000 resumes</td>
+<td>no reading the clock to choose "refund or email"</td>
+</tr>
+<tr>
+<td>complexity</td>
+<td>more states, more failure modes, more things to test</td>
+<td>number of fault scenarios to pass</td>
+<td>a payment that is "started but not finished" must be handled</td>
+</tr>
+<tr>
+<td>privacy</td>
+<td>prompts and answers are stored</td>
+<td>what is kept, for how long, and who can read it</td>
+<td>the customer's complaint and order sit in the store</td>
+</tr>
+<tr>
+<td>lock-in</td>
+<td>engine history formats and limits</td>
+<td>whether the record can be exported</td>
+<td>can run 42 be moved to another engine?</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-you-may-already-have-part-of-it">5.3 You may already have
+part of it</h3>
+<p><strong>Problem.</strong> Teams often think they have durability
+because they have one of its pieces. Each row below is something you may
+already run, what it gives for free, what it leaves uncovered, and when
+it is enough.</p>
+<table>
+<thead>
+<tr>
+<th>You already have...</th>
+<th>You get for free</th>
+<th>Not covered</th>
+<th>Enough when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A response cache</strong> (replay of model answers by
+request)</td>
+<td>no re-paying for identical model calls on a rerun</td>
+<td>position, effects, humans, waits; a changed request is a miss</td>
+<td>runs are read-only and a rerun from the start is acceptable</td>
+</tr>
+<tr>
+<td><strong>Manual checkpoints and resume</strong> (save and load
+state)</td>
+<td>pause and resume on purpose; rewind and what-if</td>
+<td>surviving a crash you did not choose; knowing whether the call in
+flight took effect</td>
+<td>a person decides when to resume and effects are idempotent</td>
+</tr>
+<tr>
+<td><strong>Retries with backoff and a circuit breaker</strong></td>
+<td>recovery from transient provider or tool errors inside a step</td>
+<td>a crashed worker; a repeat of an effect</td>
+<td>the only failures are transient errors</td>
+</tr>
+<tr>
+<td><strong>A message queue with acknowledgements</strong></td>
+<td>a unit of work is not lost; redelivery after a crash</td>
+<td>order of steps inside the unit; recording results; waits of
+days</td>
+<td>the work is one short unit</td>
+</tr>
+<tr>
+<td><strong>Kubernetes restart policies, Jobs, deployments</strong></td>
+<td>a lost pod is replaced</td>
+<td>any run state; resuming rather than restarting</td>
+<td>restarting from zero is cheap</td>
+</tr>
+<tr>
+<td><strong>Autoscaling and scale to zero</strong></td>
+<td>cost control</td>
+<td>in-flight work on a removed replica</td>
+<td>runs are short or restartable</td>
+</tr>
+<tr>
+<td><strong>Idempotent tools and receivers</strong></td>
+<td>repeats are harmless</td>
+<td>recovery of progress; model cost</td>
+<td>combined with a checkpoint, often enough</td>
+</tr>
+<tr>
+<td><strong>Event sourcing with snapshots</strong></td>
+<td>exactly the history-plus-checkpoint pattern</td>
+<td>agent-specific parts (unknown outcome, regenerated requests,
+humans)</td>
+<td>you can build the agent boundaries on top</td>
+</tr>
+<tr>
+<td><strong>Tracing and logging</strong></td>
+<td>evidence of what happened</td>
+<td>recovery</td>
+<td>you only need an audit trail</td>
+</tr>
+</tbody>
+</table>
+<p><em>Example:</em> the refund agent with a response cache and
+Kubernetes restarts. A crash between the refund and the email restarts
+the run; the model answers come from the cache if the prompts are
+identical, the human is asked again, and the refund is paid again.</p>
+<p>A useful rule: <strong>count what a crash costs you</strong> (repaid
+model calls, repeated effects, lost waits, humans asked twice). If the
+answer is small, use what you have. If it is large, add the missing
+piece, not everything.</p>
+<h3 id="54-when-not-to-use-it-and-what-to-use-instead">5.4 When not to
+use it, and what to use instead</h3>
+<ul>
+<li><strong>Short interactive chats:</strong> the user can retype; use
+retries only.</li>
+<li><strong>Cheap, read-only exploration:</strong> restart from the
+beginning.</li>
+<li><strong>Runs whose effects are all naturally idempotent and
+short:</strong> a checkpoint plus retries may be enough.</li>
+<li><strong>A tool whose receiver cannot ignore repeats and cannot be
+asked:</strong> do not hide it behind a retry. Mark it unsafe: on a
+crash, stop and ask a human, or tell the model the outcome is unknown.
+Keep the rest of the run durable. <em>Example:</em> a payment system
+with no key and no "did you pay?" query.</li>
+<li><strong>When the agent's own logic cannot be made
+repeatable:</strong> turn level (restart the turn) is safer than
+step-level replay that will diverge.</li>
+</ul>
+<h2 id="6-best-practices-with-what-exists-today">6. Best practices with
+what exists today</h2>
+<p>A checklist, grouped by topic. For each practice, the middle column
+is what goes wrong on the refund agent without it. The last column says
+whether the practice is established (with a source) or <em>our
+recommendation</em>.</p>
+<h3 id="61-tools-and-effects">6.1 Tools and effects</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Make effects idempotent or keyed.</strong> Send a unique
+key; have the receiver ignore repeats. <em>Cost:</em> the receiver must
+support it.</td>
+<td>a retried payment step pays 180 twice</td>
+<td>engines run steps at least once and recommend idempotent activities
+[S2]</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Declare how safe each tool is to repeat</strong>: pure,
+read-only, idempotent, idempotent by key, can be asked ("reconcilable"),
+or unsafe. <strong>Default an undeclared tool to unsafe.</strong>
+Reason: a wrong "unsafe" costs one human question; a wrong "safe" costs
+a double payment.</td>
+<td>recovery cannot tell the order lookup (repeat freely) from the
+payment (never repeat blindly)</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Derive the key from the step's position (run and step), not
+from the request content.</strong> Reason: the position is the same
+before and after the crash even if the model rewrites the request; the
+content is not.</td>
+<td>a restored run asks "refund 180 plus 20 credit"; a content key is
+new and the payment system pays again</td>
+<td>our recommendation, motivated by [S30]</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Keep an effects ledger</strong> in the system of record, so
+you can count what really happened.</td>
+<td>you cannot tell whether "refunds paid: 2" was a bug or two
+customers</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Never retry an unsafe tool silently.</strong> After a crash,
+stop and ask, or tell the model the outcome is unknown.</td>
+<td>the agent retries a payment system that cannot ignore repeats</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>If a callee returns a handle you can read again</strong> (an
+MCP task id, an A2A task id, a background response id), record it as
+soon as you get it, so recovery can re-read the call instead of
+repeating it [S23, S24].</td>
+<td>recovery cannot ask "how did task T end?" and must choose between
+paying again and giving up</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="62-retries">6.2 Retries</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7</td>
+<td><strong>One owner of retries per boundary.</strong> The harness,
+engine, framework and platform each retry; decide which layer retries,
+and turn the others off.</td>
+<td>3 framework retries × 3 engine retries = 9 payment attempts
+(illustrative)</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Record only the final outcome</strong> of a step, after
+retries; never record a transient error as the step's result.</td>
+<td>a one-second timeout is recorded as "payment failed" and replayed
+forever</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Bound crash loops.</strong> After N restarts without
+progress, fail the step visibly.</td>
+<td>a payment that crashes the worker restarts it all night</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="63-repeatability-of-your-own-logic">6.3 Repeatability of your
+own logic</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td><strong>Take time, randomness and new ids from the engine's
+deterministic sources</strong>, not from the standard library.</td>
+<td>replay generates a new refund reference and no longer matches the
+record</td>
+<td>established [S2]</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Sort anything unordered</strong> (sets, dictionaries built
+from external data) before it can influence a decision; some languages
+randomise string hashing per process, so a set of strings iterates
+differently after a restart.</td>
+<td>the tool list reaches the model in a new order after the restart,
+and the prompt no longer matches</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Order parallel results by a stable key</strong> (the model's
+tool-call id), not by completion time.</td>
+<td>the order lookup and the policy lookup finish in the other order on
+replay</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>13</td>
+<td><strong>Record decisions that depend on something you cannot
+replay</strong> (a judge model, a policy service, a retriever over a
+changing index).</td>
+<td>the refund limit changed overnight; replay now wants approval for a
+different amount</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>14</td>
+<td><strong>Test repeatability:</strong> replay recorded runs in two
+processes with different hash seeds and a shifted clock.</td>
+<td>the problems in 10 to 13 are found in production</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="64-state-and-payloads">6.4 State and payloads</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15</td>
+<td><strong>Keep large payloads out of the engine's history; store
+references.</strong></td>
+<td>an attached invoice pushes the history over the engine's limit</td>
+<td>established [S3, S13, S20]</td>
+</tr>
+<tr>
+<td>16</td>
+<td><strong>Do not rely on an engine's history as your only record or
+your checkpoint</strong>: it holds step inputs and outputs, its layout
+is internal, and it is bounded.</td>
+<td>you cannot export run 42 or rebuild its conversation outside the
+engine</td>
+<td>established [S1, S3, S8]</td>
+</tr>
+<tr>
+<td>17</td>
+<td><strong>Save the agent's memory and conversation yourself</strong>
+(the engine does not), and checkpoint right after expensive local
+computation, or record its result as a step.</td>
+<td>the restored worker has the step results but not the
+conversation</td>
+<td>established [S1]</td>
+</tr>
+<tr>
+<td>18</td>
+<td><strong>Store each payload once</strong>; point to it from
+checkpoint, history and cache.</td>
+<td>the same long answer is stored three times</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="65-waits-and-humans">6.5 Waits and humans</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>19</td>
+<td><strong>Wait with signals and timers, not with a blocked
+worker.</strong></td>
+<td>a worker sits idle for two days per refund</td>
+<td>established [S2]</td>
+</tr>
+<tr>
+<td>20</td>
+<td><strong>Give every input an id and ignore repeats</strong>; reject
+the same id with a different payload.</td>
+<td>the approver clicks twice and the run applies two approvals</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>21</td>
+<td><strong>Bind an approval to the exact step it approves</strong> and
+record who approved. Do not auto-approve in production.</td>
+<td>an approval for "refund 180" is applied to a replayed "refund
+200"</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>22</td>
+<td><strong>Put a timeout on every human wait,</strong> with an explicit
+outcome (escalate, fail, reject).</td>
+<td>the approver is on holiday and run 42 waits forever</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="66-platform">6.6 Platform</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>23</td>
+<td><strong>Let shutdown budgets nest:</strong> the time a step needs to
+finish ≤ the engine's drain time &lt; the platform's grace period. On
+Kubernetes, check the pod's <code>terminationGracePeriodSeconds</code>
+against the sidecar and engine settings.</td>
+<td>the pod is killed at 30 seconds while the engine still waits for the
+payment call</td>
+<td>our recommendation; the disagreement between layers is documented
+per product [S43]</td>
+</tr>
+<tr>
+<td>24</td>
+<td><strong>Handle the stop signal:</strong> finish or hand over the
+step in flight.</td>
+<td>a drain cuts the payment off and creates an unknown outcome</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>25</td>
+<td><strong>Use disruption budgets</strong> to limit how many workers
+are taken down at once (they cover voluntary disruptions only), and do
+not assume eviction and out-of-memory kills are graceful.</td>
+<td>a node drain stops every refund worker at once</td>
+<td>established [S43]</td>
+</tr>
+<tr>
+<td>26</td>
+<td><strong>Do not scale in blindly while runs are in flight;</strong>
+prefer scaling signals that reflect queued or waiting runs.</td>
+<td>scale-in removes the replica that was mid-payment</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="67-versioning">6.7 Versioning</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>27</td>
+<td><strong>Pin a run to the version it started with</strong>, or mark
+code changes with the engine's versioning markers, so in-flight runs do
+not replay against changed code. A changed model, prompt or tool schema
+under in-flight runs is not covered by engines' versioning (gap
+G11).</td>
+<td>a new prompt ships while run 42 waits; on wake-up its replay no
+longer matches the record</td>
+<td>established for code [S2]; prompts and models are a gap</td>
+</tr>
+</tbody>
+</table>
+<h3 id="68-testing-and-measuring">6.8 Testing and measuring</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>28</td>
+<td><strong>Kill a worker during a step, and during a wait,</strong> in
+a reference run, and check the ledger. Use a fault injection tool to do
+it.</td>
+<td>the double refund is first seen by a customer</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>29</td>
+<td><strong>Measure what a crash costs:</strong> runs that survive, time
+to resume, repeated model calls, duplicate effects. §5.2 lists the cost
+side.</td>
+<td>you cannot say whether durability is worth its cost</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>30</td>
+<td><strong>Test the unhappy platform paths:</strong> a drain, a rolling
+update, a scale-in.</td>
+<td>the refund works after a kill but not after a drain</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="69-observability">6.9 Observability</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>31</td>
+<td><strong>Put one run id on every span, log and pod label,</strong>
+and link each resumed piece of work to the original (span links). A
+workaround for the missing convention (§4.6).</td>
+<td>the pod restart and run 42's traces cannot be joined</td>
+<td>established mechanism [S28]; the use is our recommendation</td>
+</tr>
+<tr>
+<td>32</td>
+<td><strong>Count attempts and restarts per run,</strong> not only per
+container.</td>
+<td>"container restarted 3 times" does not say which run paid twice</td>
+<td>our recommendation</td>
+</tr>
+</tbody>
+</table>
+<h3 id="610-security-and-privacy">6.10 Security and privacy</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Practice</th>
+<th>Without it, on the refund agent</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>33</td>
+<td><strong>Never store a credential in the record;</strong> store a
+reference to the principal and re-acquire credentials on resume.</td>
+<td>the payment system's key sits in every copy of the history</td>
+<td>our recommendation</td>
+</tr>
+<tr>
+<td>34</td>
+<td><strong>Decide what prompts and answers are kept, for how long, and
+encrypt them.</strong></td>
+<td>the customer's complaint is kept forever, readable by anyone with
+store access</td>
+<td>one engine documents a payload codec for this [S13]</td>
+</tr>
+</tbody>
+</table>
+<h3 id="611-anti-patterns">6.11 Anti-patterns</h3>
+<p>Each is the opposite of a practice above: treating a response cache
+as durability (§5.3); stacking two engines, or an engine and a framework
+that both retry (7); a key derived from request content as the only
+protection (3); auto-retrying an unsafe tool (5); large payloads in
+engine history (15); assuming a graceful stop (24, 25); a human wait
+that holds a worker (19).</p>
+<h2 id="7-perspectives-the-phasing-and-the-agenda">7. Perspectives: the
+phasing and the agenda</h2>
+<p>The <a href="../cards/Q-PRD-01-durable-execution.html">card</a>
+summarises the ladder and the gaps in one table; this section is the
+reasoning behind it, offered as perspectives for the working group. It
+says how the levels were derived, what each level does at each refund
+crash moment, in what order to work, and what can be seen about
+performance at each level. Each level has one gap above it (G1 to G6, in
+ladder order); the other gaps (G7 to G12) are cross-cutting and matter
+at every level.</p>
+<h3 id="71-method-how-the-ladder-was-derived">7.1 Method: how the ladder
+was derived</h3>
+<p><strong>Problem.</strong> "Is this system durable?" has no yes-or-no
+answer: the refund agent on a turn-level system keeps the approval but
+can pay twice. We need steps that each add one guarantee and can each be
+tested.</p>
+<p>The ladder is not a roadmap for one product. It is derived from six
+criteria, applied to the four ways to attach (§3) and to what the survey
+found. Each criterion is stated with what it means for the order, and a
+refund example.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Criterion</th>
+<th>What it means for the order</th>
+<th>Refund example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td><strong>Depth of visibility.</strong> A system can only protect what
+it can see.</td>
+<td>Levels increase in how much of a run is visible: nothing, the turn,
+the step, the cluster, the team.</td>
+<td>a system that sees only turn ends cannot tell whether the refund
+inside the turn happened; one that sees each step can</td>
+</tr>
+<tr>
+<td>C2</td>
+<td><strong>Independent value.</strong> A level must give a user
+something new without needing a later level.</td>
+<td>You can stop at any level and still have gained.</td>
+<td>stopping at L1 already stops the human being asked twice, even
+though the refund may repeat</td>
+</tr>
+<tr>
+<td>C3</td>
+<td><strong>Testability.</strong> Each level has its own fault scenario
+and its own metric.</td>
+<td>A level is reached only when its test passes and its metric is
+measured; the test comes before the claim.</td>
+<td>L2 is claimed only when "kill the worker after the payment system
+took the money" ends with one refund on the ledger</td>
+</tr>
+<tr>
+<td>C4</td>
+<td><strong>Risk order.</strong> Cheap and broad before deep and
+specific.</td>
+<td>Wrapping any agent comes before hooking a harness; hooking comes
+before engine-specific rewrites.</td>
+<td>wrapping the refund agent as one step per turn needs no change to
+its code; rewriting its loop for one engine costs the most</td>
+</tr>
+<tr>
+<td>C5</td>
+<td><strong>Dependency.</strong> A level relies on guarantees of the
+earlier ones.</td>
+<td>One owner per run before step records; step records before a
+consistent restore of a group.</td>
+<td>step records do not help if two workers both resume run 42 and both
+pay</td>
+</tr>
+<tr>
+<td>C6</td>
+<td><strong>Gap-bounded.</strong> Each level ends where a gap appears
+that more of the same work cannot close and that needs another kind of
+work (a practice, a tool, a standard, a measure).</td>
+<td>Each level stops at a named gap, so the agenda follows the
+gaps.</td>
+<td>turn-level work cannot see inside the turn, so the double refund
+(G2) needs step records and an unknown-outcome rule, not a better turn
+wrapper</td>
+</tr>
+</tbody>
+</table>
+<p>Evidence for the order: the systems found sit at turn level (demo on
+Dapr), between turn and step level (LangGraph), and at step level for
+their own steps (engines and engine-owned agent frameworks) (§4.8); none
+was found at the cluster or team level.</p>
+<h3 id="72-the-ladder-what-each-level-means-and-the-gap-above-it">7.2
+The ladder: what each level means, and the gap above it</h3>
+<p>A <strong>level</strong> is a guarantee about what happens when a
+worker is lost. The <strong>gap above a level</strong> is what stops it
+from offering the next guarantee; closing it gives the next level. The
+six level gaps are numbered in ladder order. Read each row as: the
+promise, what is not promised, how to test it, what blocks the next
+level, and what you can do today.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Guarantee when a worker is lost</th>
+<th>Not guaranteed</th>
+<th>Test</th>
+<th>Gap above it (type · layer)</th>
+<th>What to do today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L0 By hand</strong></td>
+<td>nothing automatic; a person restarts and reloads</td>
+<td>everything</td>
+<td>none</td>
+<td><strong>G1</strong> people do not know what exists, what to combine
+and what it costs (Coverage · Practice)</td>
+<td>this guide (§5, §6)</td>
+</tr>
+<tr>
+<td><strong>L1 Turn</strong></td>
+<td>the run resumes by itself from the last finished turn; waits hold no
+worker; one owner per run</td>
+<td>anything inside a turn: model calls repeat; an effect can repeat;
+the outcome of a call in flight is unknown</td>
+<td>kill a worker between turns</td>
+<td><strong>G2</strong> in-flight step re-run and unknown outcome
+(Coverage · Infrastructure)</td>
+<td>best practices 6.1 to 6.5; an effects ledger and fault injection to
+see it</td>
+</tr>
+<tr>
+<td><strong>L2 Step</strong></td>
+<td>at most the step in flight is lost; no finished step repeats; a
+cut-off call is reported unknown and resolved by a declared rule</td>
+<td>behaviour during platform events: shutdown budgets disagree, scaling
+and retries compound</td>
+<td>kill a worker inside a step</td>
+<td><strong>G3</strong> platform and scaling overlap (Continuity ·
+Infrastructure)</td>
+<td>best practices 6.2, 6.6</td>
+</tr>
+<tr>
+<td><strong>L3 Cluster</strong></td>
+<td>the L2 guarantees hold during rolling updates, drains and scale-in,
+and are measured</td>
+<td>a team of agents restored as a group; messages in flight can be lost
+or doubled</td>
+<td>drain a node; roll out a version; scale in</td>
+<td><strong>G4</strong> team restore (Coverage · Infrastructure)</td>
+<td>one owner per run; design agents so a peer's loss is visible</td>
+</tr>
+<tr>
+<td><strong>L4 Team</strong></td>
+<td>a team restores as a group; each in-flight message is processed
+once</td>
+<td>results cannot be compared or ported between systems</td>
+<td>kill a pod in a multi-agent run</td>
+<td><strong>G5</strong> interface and meaning of "resume"
+(Standardization · Interop)</td>
+<td>state the invariants you rely on; run the same fault scenarios on
+each system</td>
+</tr>
+<tr>
+<td><strong>L5 Checked</strong></td>
+<td>the guarantees are checked against a published contract</td>
+<td>production failures do not become tests</td>
+<td>the shared scenarios on each system</td>
+<td><strong>G6</strong> production failures are not regression tests
+(Feedback · Evaluation)</td>
+<td>keep recorded runs; replay them on new versions</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The levels on the refund agent</strong> (<em>our inference
+from the guarantees above</em>). The refund agent has two turns: the
+first ends when it asks for approval, the second starts when the answer
+arrives. Each cell is what happens at that crash moment at that
+level.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>During the second model call</th>
+<th>While waiting two days for the human</th>
+<th>After the payment system took the money, before the agent heard
+back</th>
+<th>Between the refund and the email</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L0</td>
+<td>run lost; a person restarts it; both model calls paid again</td>
+<td>run lost; the human is asked again</td>
+<td>a person must check the payment system, or the refund repeats</td>
+<td>nothing records the refund; a restart pays again</td>
+</tr>
+<tr>
+<td>L1</td>
+<td>the first turn restarts: the first model call is paid again; the
+order lookup repeats (harmless: it only reads)</td>
+<td>the question was recorded at the end of turn 1; no worker is held;
+the answer wakes the run</td>
+<td>turn 2 restarts: the refund repeats unless the payment system
+honours a key (G2)</td>
+<td>turn 2 restarts: same risk</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>only the cut-off call repeats; the first is served from the
+record</td>
+<td>as L1</td>
+<td>the step is found started but not finished: outcome unknown; the
+tool's declared rule decides</td>
+<td>the refund is recorded as done; only the email runs</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>as L2, also when the pod is drained, replaced in a rolling update or
+removed by scale-in</td>
+<td>as L2</td>
+<td>as L2, and a drain lets the payment step finish or hand over within
+the grace period instead of cutting it off (G3)</td>
+<td>as L2</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>as L3, for every agent of a team</td>
+<td>as L3</td>
+<td>if a triage agent sent "pay 180" to a payments agent, the message is
+processed once after a group restore (G4)</td>
+<td>as L3</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>as L4, and a published test shows the same result on any conforming
+system (G5)</td>
+<td>as L4, checked</td>
+<td>as L4, checked</td>
+<td>as L4, checked</td>
+</tr>
+</tbody>
+</table>
+<p>Why this order: each row removes the worst failure left in the row
+above. L1 removes the lost run and the human asked twice; L2 removes the
+double refund; L3 makes L2 hold during ordinary platform operations,
+which happen far more often than crashes; L4 extends it to teams; L5
+makes the claim comparable.</p>
+<p><strong>Cross-cutting gaps (G7 to G11)</strong> are not levels. They
+matter at every level. G7 to G10 are what you need to claim any level,
+because a level is reached only when its test passes and its measure is
+taken. G11 and G12 are what every level is built on: the runs it
+protects must survive version changes, and its components and data model
+must be agreed. Why G12 is not the gap above a level: it blocks L2 and
+every level after it equally, since all of them record the same things
+in the same components, and the one-gap-per-level rule would otherwise
+force renumbering G2 to G6. <strong>G7</strong> tooling,
+<strong>G8</strong> measures, <strong>G9</strong> telemetry that joins
+the layers, <strong>G10</strong> invariants and conformance,
+<strong>G11</strong> versioning of in-flight runs, <strong>G12</strong>
+a reference architecture and data model.</p>
+<h3 id="73-the-agenda-what-to-address-in-order">7.3 The agenda: what to
+address, in order</h3>
+<p>The order follows what can be done today and what depends on what.
+Each row is one work item, the gap it closes, what it produces and who
+could do it.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Gap</th>
+<th>Type · layer</th>
+<th>What it produces</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 <strong>Awareness and best practices</strong></td>
+<td>G1</td>
+<td>Coverage · Practice</td>
+<td>this guide; a short checklist from §5 and §6</td>
+<td>working group, now</td>
+</tr>
+<tr>
+<td>2 <strong>Tooling</strong></td>
+<td>G7</td>
+<td>Coverage · Tool</td>
+<td>a neutral fault-injection and effects-ledger kit; reference
+runs</td>
+<td>working group with the evaluation work (D4)</td>
+</tr>
+<tr>
+<td>3 <strong>Measures and telemetry</strong></td>
+<td>G8, G9</td>
+<td>Observability · Evaluation, Infrastructure</td>
+<td>names and definitions for run survival, time to safe state,
+checkpoint completeness, duplicate effects; run-id attributes with the
+observability group</td>
+<td>D4; Observability WG</td>
+</tr>
+<tr>
+<td>4 <strong>Reference architecture and data model</strong></td>
+<td>G12</td>
+<td>Standardization / Coverage · Interop / Infrastructure</td>
+<td>a shared answer to what the components are (harness, runtime,
+engine, store, recorder), what each is responsible for, which interfaces
+join them and which data model they share, with each payload stored
+once</td>
+<td>reference pattern (D3)</td>
+</tr>
+<tr>
+<td>5 <strong>Unknown outcome and interface</strong></td>
+<td>G2, G5</td>
+<td>Coverage · Infrastructure; Standardization · Interop</td>
+<td>an unknown-outcome rule per tool and a shared interface and meaning
+of resume</td>
+<td>reference pattern (D3), recovery rules (D5), external bodies</td>
+</tr>
+<tr>
+<td>6 <strong>Invariants, checklist, conformance</strong></td>
+<td>G10</td>
+<td>Depth / Standardization · Evaluation</td>
+<td>the invariants a system must hold and the scenarios that test
+them</td>
+<td>D4, D5</td>
+</tr>
+<tr>
+<td>7 <strong>Platform alignment</strong></td>
+<td>G3</td>
+<td>Continuity · Infrastructure</td>
+<td>a reference pattern for shutdown budgets, ownership and scaling</td>
+<td>D3; CNCF bridge</td>
+</tr>
+<tr>
+<td>8 <strong>Teams, feedback, versioning</strong></td>
+<td>G4, G6, G11</td>
+<td>Coverage / Feedback · Infrastructure, Evaluation, Practice</td>
+<td>team-level restore; recorded-run regression; versioning
+guidance</td>
+<td>later</td>
+</tr>
+</tbody>
+</table>
+<h3 id="74-why-this-order-is-justified">7.4 Why this order is
+justified</h3>
+<ul>
+<li><strong>Awareness first</strong> because it needs no new software
+and every later step depends on people sharing the same vocabulary and
+costs (C2, C5). A team that knows the payment step needs a key can fix
+the double refund this week.</li>
+<li><strong>Tooling and measures before standards</strong> because a
+standard that cannot be tested cannot be adopted, and a claim without a
+measure cannot be compared (C3). "No double refund" means nothing until
+a ledger counts refunds.</li>
+<li><strong>Reference architecture before the interface</strong> because
+an interface joins two components: the refund agent's recorder, store
+and engine must be agreed first, and the data model must say who stores
+what, once (C5).</li>
+<li><strong>Standardisation after measurement</strong> because the
+interface should be informed by what the fault scenarios show; and the
+unknown outcome (G2) is both a gap and the strongest argument for the
+interface (C6): two systems that resume the refund agent differently
+need a shared meaning of resume.</li>
+<li><strong>Platform alignment after step level</strong> because it only
+matters once steps are recorded (C5): there is no payment step to hand
+over in a drain until the payment is its own step.</li>
+<li><strong>Teams last</strong> because a consistent restore of a group
+depends on one owner per run and step records (C5).</li>
+<li><strong>The ladder and the agenda are two views of the same
+gaps:</strong> the ladder says what capability each level has, the
+agenda says which work item closes each gap, in the order the
+dependencies allow.</li>
+</ul>
+<h3 id="75-what-can-be-seen-about-performance-level-by-level">7.5 What
+can be seen about performance, level by level</h3>
+<p>Performance has two sides: what protection costs (overhead) and what
+it saves (recovery). Standard telemetry shows little of either per run
+(§4.6). Measure overhead as a distribution (p50 and p99), against a
+baseline with durability off. The table gives, per level, the questions,
+what standard tools show today and what you must add.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Performance questions</th>
+<th>Visible today with standard tools</th>
+<th>What you must add</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>what does a rerun waste?</td>
+<td>provider token usage; cache hit counts</td>
+<td>wasted spend per crash, from usage and a ledger</td>
+</tr>
+<tr>
+<td>1</td>
+<td>how long to resume? how many turns repeat? how long do runs
+wait?</td>
+<td>engine workflow and activity latency, schedule-to-start latency, pod
+restarts, all aggregate and without a run label [S10, S16]</td>
+<td>time to resume per run; repeated-turn count</td>
+</tr>
+<tr>
+<td>2</td>
+<td>what does a step cost? how long does replay take? how fast does
+storage grow?</td>
+<td>an engine replay-latency metric (Temporal) [S16]; store size from
+the store</td>
+<td>added latency and bytes per step (a span per step with run id,
+position and "served from record"); re-executed step ratio; storage
+amplification</td>
+</tr>
+<tr>
+<td>3</td>
+<td>how long to a safe state? did the drain finish the step? what did
+the autoscaler cut?</td>
+<td>pod and node events (alpha receiver), restarts per container
+[S27]</td>
+<td>drain success and time to safe state joined by run id</td>
+</tr>
+<tr>
+<td>4</td>
+<td>what does the inbox and the group restore cost? was every message
+processed once?</td>
+<td>nothing standard</td>
+<td>per-message overhead; group restore time; duplicates against the
+ledger</td>
+</tr>
+<tr>
+<td>5</td>
+<td>do systems meet the same invariants, and at what cost?</td>
+<td>nothing standard</td>
+<td>conformance results and divergence rate, produced by the shared
+scenarios</td>
+</tr>
+</tbody>
+</table>
+<p><strong>This document stops here.</strong> What to build or
+standardise to close G5 and G2 (an interface, a data model, a contract,
+an architecture) is not part of this guide. A first sketch is being
+prepared separately for discussion.</p>
+<h2 id="8-the-gaps">8. The gaps</h2>
+<p>Types and layers follow D2 <a href="../08-key-gaps.html">§8</a>:
+types are Coverage, Depth, Transfer, Continuity, Observability,
+Feedback, Standardization, Adoption; layers are protocol, tool, interop,
+infrastructure, practice, evaluation, governance. The classification of
+these gaps is ours and open to correction (D2 notes that its two gap
+vocabularies still have to be merged in D1). G1 to G6 are the gap above
+each level of the ladder (§7.2), in order. G7 to G12 are cross-cutting.
+The last column says how each gap shows on the refund agent.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Gap</th>
+<th>Type · layer</th>
+<th>Sits above</th>
+<th>First step</th>
+<th>On the refund agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1</td>
+<td>No comprehensive vendor-agnostic overview and no best-practice
+guidance: guarantees, limits and behaviour on platforms such as
+Kubernetes are documented per product</td>
+<td>Coverage · Practice</td>
+<td>L0</td>
+<td>this guide</td>
+<td>the team does not know a key is needed on the payment call</td>
+</tr>
+<tr>
+<td>G2</td>
+<td>The step in flight is re-run and its outcome is not tracked (unknown
+outcome); effects are left to application keys, and a key derived from
+request content can be defeated [S30]</td>
+<td>Coverage · Infrastructure</td>
+<td>L1</td>
+<td>an unknown-outcome rule per tool (D5)</td>
+<td>the payment went through, the reply was lost, and the step runs
+again</td>
+</tr>
+<tr>
+<td>G3</td>
+<td>Platform and scaling overlap: shutdown timeouts disagree across pod,
+engine and sidecar; eviction bypasses graceful stops; autoscalers cannot
+pick replicas without in-flight work; retries compound</td>
+<td>Continuity · Infrastructure</td>
+<td>L2</td>
+<td>a reference pattern (D3)</td>
+<td>a drain kills the worker mid-payment before the engine's drain time
+is up</td>
+</tr>
+<tr>
+<td>G4</td>
+<td>No consistent restore of a group of agents with messages in
+flight</td>
+<td>Coverage · Infrastructure</td>
+<td>L3</td>
+<td>team-level pattern</td>
+<td>"pay 180" between two agents is lost or processed twice</td>
+</tr>
+<tr>
+<td>G5</td>
+<td>No standard interface and no agreed meaning of "resume"; protocols
+do not fill it; a measured study finds frameworks that disagree
+[S29]</td>
+<td>Standardization · Interop</td>
+<td>L4</td>
+<td>a shared vocabulary and interface (D3)</td>
+<td>one system pays twice on resume, another asks the human again</td>
+</tr>
+<tr>
+<td>G6</td>
+<td>Production failures do not become regression tests (recorded runs
+are not replayable across systems)</td>
+<td>Feedback · Evaluation</td>
+<td>L5</td>
+<td>keep recorded runs; replay on new versions</td>
+<td>last month's double refund is not a test today</td>
+</tr>
+<tr>
+<td>G7</td>
+<td>No neutral tooling to inject faults and verify run survival against
+an effects ledger on any system</td>
+<td>Coverage · Tool</td>
+<td>all</td>
+<td>a reference kit; reuse existing fault injection tools</td>
+<td>nobody can kill the worker at the payment step on demand and count
+refunds</td>
+</tr>
+<tr>
+<td>G8</td>
+<td>No standard measures: run survival, time to safe state, checkpoint
+completeness, duplicate effects; no conformance scenario for production
+engines</td>
+<td>Observability · Evaluation</td>
+<td>all</td>
+<td>names and definitions (D4)</td>
+<td>"how many refunds were paid twice this month?" has no standard
+name</td>
+</tr>
+<tr>
+<td>G9</td>
+<td>Telemetry cannot join the layers: no run id, step, retry attempt,
+resume or checkpoint in the standard conventions; pod events and agent
+traces share only a pod uid; workflow metrics carry no run id</td>
+<td>Observability · Infrastructure</td>
+<td>all</td>
+<td>attributes, with the Observability WG</td>
+<td>the pod restart cannot be tied to run 42</td>
+</tr>
+<tr>
+<td>G10</td>
+<td>No invariants, checklist or conformance scenarios for durable
+execution of agents</td>
+<td>Depth / Standardization · Evaluation</td>
+<td>all</td>
+<td>invariants and scenarios (D4, D5)</td>
+<td>"no double refund" is not written down as a rule anyone checks</td>
+</tr>
+<tr>
+<td>G11</td>
+<td>Versioning covers code shape but not a changed model, prompt or tool
+schema under in-flight runs</td>
+<td>Coverage · Practice</td>
+<td>all</td>
+<td>guidance</td>
+<td></td>
+</tr>
+<tr>
+<td>G12</td>
+<td>No reference architecture: no shared answer to what the components
+are, what each is responsible for, which interfaces join them and which
+data model they share; the same payload can be stored by the cache, the
+history, the checkpoint and the engine's own history, and only one
+system deduplicates payloads, by version and not by content [S21]</td>
+<td>Standardization / Coverage · Interop / Infrastructure</td>
+<td>all</td>
+<td>components, responsibilities, interfaces and a data model (D3)</td>
+<td>a new prompt ships while run 42 waits for approval</td>
+</tr>
+</tbody>
+</table>
+<h2 id="appendix-measures-you-can-compute-today">Appendix: measures you
+can compute today</h2>
+<p>These can be computed from an effects ledger, engine records,
+platform events and telemetry. Their names are ours and not yet standard
+(G8). The third column says whether standard signals carry them (§4.6);
+the last gives a refund example.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Definition</th>
+<th>Standard signal today</th>
+<th>Refund example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run survival</td>
+<td>runs in flight at an interruption that complete correctly / runs in
+flight</td>
+<td>no</td>
+<td>of 100 runs in flight at a drain, how many end with one refund and
+one email</td>
+</tr>
+<tr>
+<td>Time to safe state</td>
+<td>time from interruption to resumed progress (p50, p99)</td>
+<td>partly</td>
+<td>crash to "payment step resumed"</td>
+</tr>
+<tr>
+<td>Checkpoint completeness</td>
+<td>state fields equal after restore / state fields</td>
+<td>no</td>
+<td>is the pending approval still there after restore?</td>
+</tr>
+<tr>
+<td>Re-executed step ratio</td>
+<td>steps executed again after resume / steps completed before</td>
+<td>no</td>
+<td>model calls made twice</td>
+</tr>
+<tr>
+<td>Duplicate and lost effects</td>
+<td>effects in the system of record minus effects expected</td>
+<td>no</td>
+<td>refunds paid minus refunds approved</td>
+</tr>
+<tr>
+<td>Wasted spend</td>
+<td>cost paid for steps already recorded or lost / total</td>
+<td>partly</td>
+<td>model spend paid twice</td>
+</tr>
+<tr>
+<td>Unknown-outcome rate</td>
+<td>steps found unknown / crashes</td>
+<td>no</td>
+<td>crashes that hit during a payment</td>
+</tr>
+<tr>
+<td>Divergence rate</td>
+<td>divergences per 1,000 resumes</td>
+<td>no</td>
+<td>replays that asked for a different amount</td>
+</tr>
+<tr>
+<td>Durability overhead</td>
+<td>added latency and bytes per step</td>
+<td>partly</td>
+<td>cost of the seven writes per run</td>
+</tr>
+<tr>
+<td>Storage amplification</td>
+<td>bytes stored / unique bytes</td>
+<td>no</td>
+<td>the same answer stored in cache, history and checkpoint</td>
+</tr>
+<tr>
+<td>Crash-loop containment</td>
+<td>steps ended by the restart limit</td>
+<td>no</td>
+<td>payment steps failed after N restarts</td>
+</tr>
+<tr>
+<td>Drain success</td>
+<td>steps finished or handed over within the grace period / pods stopped
+with a step in flight</td>
+<td>partly</td>
+<td>payments finished before the pod stopped</td>
+</tr>
+<tr>
+<td>Wait cost</td>
+<td>worker-seconds consumed while a run waits</td>
+<td>partly</td>
+<td>worker time during the two-day approval wait</td>
+</tr>
+<tr>
+<td>Trace join coverage</td>
+<td>resumed segments linked to their run's trace / resumed segments</td>
+<td>no</td>
+<td>the resumed refund linked to the original trace</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="sources">Sources</h2>
+<p>Product pages and documents were read on the dates shown;
+"search-only" means only search-result metadata was seen.</p>
+<ul>
+<li>S1 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-architecture/">workflow
+architecture</a> (2026-12-08)</li>
+<li>S2 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-features-concepts/">workflow
+features and concepts</a></li>
+<li>S3 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-payload-size/">workflow
+payload size</a></li>
+<li>S4 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/state-management/state-management-overview/">state
+management overview</a></li>
+<li>S5 Dapr, <a
+href="https://docs.dapr.io/reference/components-reference/supported-state-stores/">supported
+state stores</a></li>
+<li>S6 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-share-state/">share
+state</a></li>
+<li>S7 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-state-query-api/">state
+query API</a> (alpha)</li>
+<li>S8 Dapr, <a
+href="https://docs.dapr.io/contributing/protocol-reference/workflow-protocol/workflow-protocol-state-and-history/">workflow
+protocol: state and history</a> (contributing docs; internals)</li>
+<li>S10 Dapr, <a
+href="https://docs.dapr.io/operations/observability/metrics/metrics-overview/">metrics
+overview</a></li>
+<li>S11 Temporal, <a
+href="https://docs.temporal.io/temporal-service/persistence">persistence</a></li>
+<li>S12 Temporal, <a href="https://docs.temporal.io/cloud/limits">Cloud
+limits</a>, <a
+href="https://docs.temporal.io/workflow-execution/limits">workflow
+execution limits</a> and <a
+href="https://docs.temporal.io/activity-definition">activities</a></li>
+<li>S13 Temporal, <a
+href="https://docs.temporal.io/external-storage">External Storage</a>
+(public preview)</li>
+<li>S14 Temporal, <a
+href="https://docs.temporal.io/develop/python/testing-suite#replay">replay
+in the testing suite</a></li>
+<li>S15 Temporal, <a
+href="https://docs.temporal.io/develop/python/observability">observability
+(Python)</a> and <a
+href="https://docs.temporal.io/develop/typescript/observability">(TypeScript)</a></li>
+<li>S16 Temporal, <a
+href="https://docs.temporal.io/references/sdk-metrics">SDK metrics</a>
+and <a
+href="https://docs.temporal.io/references/cluster-metrics">cluster
+metrics</a></li>
+<li>S17 Restate, <a
+href="https://docs.restate.dev/references/architecture">architecture</a></li>
+<li>S18 Restate, <a
+href="https://docs.restate.dev/concepts/durable_execution">durable
+execution</a></li>
+<li>S19 DBOS, <a
+href="https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_schemas/system_database.py">system
+database schema</a></li>
+<li>S20 DBOS, <a
+href="https://docs.dbos.dev/architecture">architecture</a></li>
+<li>S21 LangGraph, <a
+href="https://docs.langchain.com/oss/python/langgraph/checkpointers">checkpointers</a>
+and the Postgres saver source (<code>libs/checkpoint-postgres</code>,
+github.com/langchain-ai/langgraph)</li>
+<li>S22 LangGraph, <a
+href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">time
+travel</a></li>
+<li>S23 Model Context Protocol, <a
+href="https://modelcontextprotocol.io/specification/2026-07-28/basic/index">specification
+2026-07-28</a> (basic, transports, tools read in full; the tasks page
+does not exist at the 2026-07-28 path, so tasks come from the <a
+href="https://modelcontextprotocol.io/specification/latest/basic/utilities/tasks">latest</a>
+and 2025-11-25 text)</li>
+<li>S24 A2A, <a
+href="https://a2a-protocol.org/latest/specification/">specification
+1.0</a></li>
+<li>S25 IETF, <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">Idempotency-Key
+header, draft -08</a> (work in progress)</li>
+<li>S26 OpenTelemetry, <a
+href="https://github.com/open-telemetry/semantic-conventions-genai">generative
+AI semantic conventions</a> (development status)</li>
+<li>S27 OpenTelemetry, <a
+href="https://opentelemetry.io/docs/specs/semconv/resource/k8s/">Kubernetes
+resource attributes</a>, <a
+href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/k8seventsreceiver">k8seventsreceiver</a>
+(alpha)</li>
+<li>S28 OpenTelemetry, <a
+href="https://opentelemetry.io/docs/concepts/signals/traces/">traces:
+links</a> and the <a
+href="https://opentelemetry.io/docs/specs/otel/trace/api/">trace
+API</a></li>
+<li>S29 S. Khan, <a href="https://arxiv.org/abs/2608.03836">Resume Means
+Resume</a>, arXiv preprint, Aug 2026 (read through a summary; artifact
+not located)</li>
+<li>S30 <a href="https://arxiv.org/abs/2603.20625">ACRFence</a>, arXiv
+preprint 2026 (abstract level)</li>
+<li>S39 Mohan et al., ARIES, ACM TODS 17(1), 1992 (search-only); Redis,
+<a
+href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/">persistence</a></li>
+<li>S40 Microsoft, <a
+href="https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing">Event
+Sourcing pattern</a></li>
+<li>S34 O'Callahan et al., <a
+href="https://www.usenix.org/conference/atc17/technical-sessions/presentation/ocallahan">Engineering
+Record and Replay for Deployability</a>, USENIX ATC 2017</li>
+<li>S43 Kubernetes, <a
+href="https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/">pod
+termination</a> (default grace period 30 s), <a
+href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">pod
+lifecycle</a> and <a
+href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">disruptions</a>;
+<a
+href="https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/">node-pressure
+eviction</a>; KEDA, <a
+href="https://keda.sh/docs/2.21/concepts/scaling-deployments/">scaling
+deployments</a></li>
+<li>S44 AAIF, <a
+href="https://aaif.io/blog/introducing-dapr-durable-execution-for-goose">Introducing
+Dapr durable execution for Goose</a></li>
+<li>S45 Pydantic AI, <a
+href="https://pydantic.dev/docs/ai/integrations/durable_execution/overview/">durable
+execution overview</a></li>
+<li>S46 Argo Workflows, <a
+href="https://argo-workflows.readthedocs.io/en/latest/retries/">retries</a></li>
+<li>S47 kagent, <a
+href="https://github.com/kagent-dev/kagent/blob/main/docs/architecture/runtime-and-lifecycle.md">runtime
+and lifecycle</a> and <a
+href="https://github.com/kagent-dev/kagent/blob/main/docs/architecture/persistence-checkpoints-and-forks.md">persistence
+and checkpoints</a></li>
+<li>S48 CNCF, <a
+href="https://www.cncf.io/blog/2026/03/23/cloud-native-agentic-standards/">Cloud
+native agentic standards</a></li>
+<li>S49 <a href="https://github.com/cncf/k8s-ai-conformance">Certified
+Kubernetes AI Conformance</a></li>
+<li>S50 Dapr Agents, <a
+href="https://github.com/dapr/dapr-agents/blob/main/dapr_agents/agents/durable.py">durable
+agent source</a></li>
+<li>S51 LangGraph, <a
+href="https://docs.langchain.com/oss/python/langgraph/interrupts">interrupts</a>
+(the durable-execution page was not used: it carries no resume or
+idempotency text)</li>
+</ul>
+<p>Papers, surveys and specifications are listed, with how each was
+read, in the <a
+href="durable-execution-references.html">references</a>.</p>
+<ul>
+<li>S52 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/howto-manage-workflow/">manage
+workflows</a> (the <code>workflow rerun</code> command: a new instance
+from the history of a finished one; page labelled v1.19)</li>
+</ul>
+</body>
+</html>
