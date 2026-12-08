@@ -99,6 +99,8 @@ for entry in "${DELIVERABLES[@]}"; do
   while IFS= read -r f; do SECTIONS+=("$f"); done < <(cd "$SRC" && ls [0-9][0-9]-*.md 2>/dev/null | sort)
   CARDS=()
   while IFS= read -r f; do CARDS+=("$f"); done < <(cd "$SRC" && ls cards/Q-*.md 2>/dev/null | sort)
+  STUDIES=()
+  while IFS= read -r f; do STUDIES+=("$f"); done < <(cd "$SRC" && ls studies/*.md 2>/dev/null | sort)
 
   # Section and card pages (same layout as the sources, so relative links work).
   for f in "${SECTIONS[@]}"; do
@@ -108,6 +110,20 @@ for entry in "${DELIVERABLES[@]}"; do
     [[ -f "$SRC/$f" ]] || continue
     html_page "$SRC/$f" "$D/${f%.md}.html" "$(title_of "$SRC/$f")" 3 "$NAV"
   done
+
+  # Study pages (guide, references, drafts) and their index.
+  for f in ${STUDIES[@]+"${STUDIES[@]}"}; do
+    html_page "$SRC/$f" "$D/${f%.md}.html" "$(title_of "$SRC/$f")" 3 "$NAV"
+  done
+  if ((${#STUDIES[@]})); then
+    SI="$(mktemp)"
+    { echo "# Studies"; echo
+      for f in "${STUDIES[@]}"; do
+        echo "- [$(title_of "$SRC/$f")](${f#studies/})"
+      done; } > "$SI"
+    html_page "$SI" "$D/studies/index.html" "Studies" 3 "$NAV"
+    rm -f "$SI"
+  fi
 
   # Cards index.
   if [[ -d "$SRC/cards" ]]; then
@@ -127,7 +143,7 @@ for entry in "${DELIVERABLES[@]}"; do
   # Single page and PDF.
   COMBINED="$(mktemp)"
   : > "$COMBINED"
-  for f in README.md "${SECTIONS[@]}" "${CARDS[@]}"; do
+  for f in README.md "${SECTIONS[@]}" "${CARDS[@]}" ${STUDIES[@]+"${STUDIES[@]}"}; do
     [[ -f "$SRC/$f" ]] || continue
     cat "$SRC/$f" >> "$COMBINED"; printf '\n\n\\newpage\n\n' >> "$COMBINED"
   done
