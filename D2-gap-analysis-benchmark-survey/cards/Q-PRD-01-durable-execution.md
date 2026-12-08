@@ -3,111 +3,105 @@
 **Stage:** Production · **Status:** partly · **Use cases:** long-running incident, approval and remediation workflows · **Patterns (§4):** Long-Running Recoverable Workflow · **Requirements (§5):** state continuity; concurrency and retry safety; safe retry, resume, rollback or compensation
 **Dimensions (§7):** Recoverability, operational fault robustness, repeated-run success rate · **Pairs with:** Q-PRD-02 (side-effect safety) · **Author:** Jordan Augé
 
+## Short answer
+Engines that record a run's progress and resume it exist and are mature for ordinary workflows [1][3][4]. They work for agents too, but four things differ: a model asked the same question again can answer differently, a tool call cut off by a crash may or may not have taken effect, the state is large, and the long waits are humans and other agents. Durable execution pays off twice: long, costly runs survive an unstable platform, and a run that waits holds no worker, so a deployment can scale to zero. The gaps are in awareness and best practice, tooling, measures, a shared reference architecture and data model, a shared interface and meaning of "resume", and behaviour across a cluster and a team. This card lands on the gaps. The [guide](../studies/durable-execution-guide.md) explains what durable execution is, how it maps to agents, what exists, when to use it, what to do today, and how the work can be phased.
+
 ## Challenge
-An agent run can last minutes or days. Meanwhile the process running it (the worker) can be interrupted: a crash, a lost machine, a deployment, a scale-down, a timeout. Example: an agent is issuing a refund when its worker dies.
+Take a refund agent. It reads a customer request, asks a model what to do, looks up the order, asks a human to approve a refund over the limit (the human may answer two days later), issues the refund through a payment system, emails the customer and writes the final answer. The process running it (the **worker**) can stop at any time: a crash, a lost machine, a deployment, a scale-down, a timeout. Four moments show what is at stake.
 
-Durable execution records the run's progress as it goes, so a new worker resumes where the old one stopped instead of starting over or repeating work. The software doing this is an engine.
+| Crash moment | If the run simply starts again |
+|---|---|
+| during the second model call | the first model call is paid again |
+| while waiting two days for the human | the human is asked again |
+| after the payment system took the money, before the agent heard back | the customer is refunded twice |
+| between the refund and the email | nothing records the refund: it is paid again, or the customer is never told |
 
-**Why this is about accuracy and reliability.** A run that restarts from zero may take a different path. A run that repeats a step may charge twice. A run that is silently lost never reports failure. In each case the final answer can look fine while the outcome is wrong, so recovery is a reliability property (can the system get back to a correct state?) and a correctness one (is the outcome still right?).
-
-Agents make this harder than ordinary workflows. A model call is non-deterministic: when an engine replays a step (re-runs it to rebuild where the run was), the answer may change. And a tool call in flight at the crash may or may not have taken effect: the refund may already be done. Its outcome is unknown.
-
-Kubernetes is the main example of a platform that interrupts workers: pod loss, rolling updates, scale-in, eviction. It restarts lost pods but manages pods, not runs: nothing on it saves or restores run state [16][17]. An engine must.
+**Durable execution** records the run's progress at every point where it touches the outside world (a model, a tool, another agent, a human, a user input, a timer). A new worker reads the record, skips what is done and continues. Without it, a run can take another path, pay twice or vanish without reporting failure, while its final answer still looks fine. So recovery is a reliability question (does the run get back to a correct state?) and an accuracy question (is the outcome still right?). It also has a cost, and many runs do not need it; the guide (§5) says when.
 
 ## Landscape
-Everything below is taken from the cited documentation, read on 2026-11-12. Where we infer something, it says so.
+Taken from the cited documentation (read 12 November to 8 December 2026; the main claims were re-read in full by a second reviewer on 8 December, with corrections applied).
+- **In the AAIF landscape** [2]: Diagrid Dapr Runtimes (a workflow engine; a published demo makes a Goose agent durable one conversation turn at a time [10]); Google ADK (integrates with Dapr and Temporal); LangGraph (checkpointers [5]); MCP and A2A (protocols for tool and agent calls); OpenTelemetry GenAI SIG, Datadog, Arize (monitoring).
+- **Outside it:** engines (Temporal, Restate, Dapr Workflow, DBOS, Argo) bring a run back by replaying a recorded history or journal, or by re-running a step, and they run a step at least once (a step cut off by a crash runs again) [1][3][4]; agent frameworks that bring persistence or sit on an engine (Dapr Agents, Pydantic AI, kagent); the platform (Kubernetes warns a worker before stopping it and limits disruption; none of it knows about runs [8][9]).
+- **Evaluation:** no public benchmark for run survival on production engines; one preprint tests several frameworks against a six-property resume contract and finds violations; it discusses durable-execution engines only in related work and has no unknown-outcome state [13].
 
-**In the AAIF landscape** (landscape file of 10 Nov 2026 [24]; the label is the one used there):
-- **Google ADK** (member): not an engine itself; the ADK integrations page lists a Dapr integration [27] and Temporal documents an ADK integration [26].
-- **Diagrid Dapr Runtimes** (member): a runtime that includes a workflow engine (durable timers, external events, at-least-once activities) [6].
-- **LangGraph** (external): checkpointers save graph state so a thread can resume from its last checkpoint [10].
-- **MCP** (member): the protocol through which agents call tools. It matters here because a tool call is the step whose outcome can be unknown; see Q-PRD-02.
-- **OpenTelemetry GenAI SIG** (external), **Datadog AI Observability** (member), **Arize AI** (external): relevant to monitoring (see below).
-- **Microsoft AutoGen** (member), **CrewAI**, **LangChain**, **LlamaIndex** (external): agent frameworks and orchestration runtimes. Their behaviour on interruption has not been examined yet.
-- **Agent evaluation harnesses** (Promptfoo, Braintrust, LangSmith Evaluation): none is known to inject worker interruptions; not checked in detail.
-
-**Outside the AAIF landscape:**
-- **Engines:** Temporal, Restate, Dapr Workflow, DBOS Transact and Argo Workflows record progress and resume it, by replaying history or from a journal of completed steps [1][4][6][7][8]. Dapr and Argo are CNCF graduated projects; Temporal, Restate and DBOS are vendor projects [23].
-- **Agent frameworks that bring their own persistence or sit on an engine:** Dapr Agents (runs model calls as workflow activities [15]), Pydantic AI (supports several engines [14]), kagent [12][13].
-- **Platform** (where workers run): Kubernetes gives a worker a warning period before it stops and limits how many pods are taken down at once; autoscalers (KEDA) and batch admission (Kueue) add scaling and preemption [16][17][19]. None of them knows about runs.
-- **Standards and guidance:** the CNCF cloud native agentic standards post and Certified Kubernetes AI Conformance mention agentic workloads; we found no requirement on checkpointing, resume or graceful termination in them [25][28].
-- **Evaluation:** no public benchmark found for run survival. Fault injection tools can create the failures: Chaos Mesh, Litmus, Toxiproxy [20][21][22].
+Research and standards are kept apart from the landscape, in the [references](../studies/durable-execution-references.md).
 
 ## Today
-Teams pick one engine and put each model and tool call in a retryable unit (a step the engine can re-run). Engines are alternatives, and stacking them multiplies retries, so the documented pattern is one framework on one engine [14]. Human approvals and long waits are well covered (external events, signals, timers) [1][6]. Side-effect safety is left to the application, usually through idempotency keys (a unique ID sent with a request, so the receiver can ignore a repeat).
+Teams pick one engine and put each model and tool call in a step the engine can retry. Human waits are well covered. Safety of effects is left to the application, usually through an **idempotency key**: a unique number sent with the request so the receiver can ignore a repeat. For the refund agent, the payment call carries a key and the team trusts the payment system to pay once. No protocol we checked requires a receiver to do that, so a key is a hint, not a guarantee [6][7]. Where systems sit: a turn-level demo on Dapr [10], node-level resume in LangGraph [5], step-level recording in engines for their own steps [1][3][4]; none was found at cluster or team level (guide §4.8).
 
-## Comparison
-Engines differ in what they record and how they resume. Temporal and Dapr replay deterministic code against a recorded history [6]. Restate journals steps [4]. DBOS checkpoints steps in Postgres [7]. Argo re-runs a whole step [8]. Temporal, Dapr and DBOS state that a step may run more than once [1][6][7]: if the worker dies mid-step, the step runs again, so an idempotency key is what prevents a second refund. LangGraph resumes a node (one step of its graph) from its beginning, re-running its model and API calls [10]. kagent restores the last snapshot but does not retry the interrupted turn: that is snapshot-and-revert, not durable execution [12]. Engines and frameworks are alternatives at each layer, not a stack.
+## The ladder, and the gap above each level
+A **level** is a guarantee about what happens when a worker is lost. The **gap above a level** is what stops it from offering the next guarantee: closing the gap above Ln gives you L(n+1). The six level gaps (G1 to G6) are numbered in ladder order. Six more gaps (G7 to G12) are cross-cutting: they matter at every level. Types and layers follow D2 §8; the levels are derived in the guide (§7.1).
 
-## How to monitor it
-D2 says which signals must be observable; how they are emitted belongs to the Observability WG. For recovery, the questions and the signals that answer them are:
+Read each row as: if a worker dies, what this level promises, what it does not, and what must be closed to reach the next row. On the refund agent, L1 stops the human being asked twice but can still refund twice; L2 stops the double refund.
 
-| Question | Signal to observe | Where it can come from |
-|---|---|---|
-| Did the run survive the interruption? | Run outcome (completed, failed, stuck) for runs in flight at the time | Engine run status; the application |
-| How long did recovery take? | Time from interruption to resumed progress (time to safe state) | Engine events joined with platform events (pod and node events on Kubernetes [16]) |
-| Did it resume in the right place? | Resumed step versus last completed step; checkpoint timestamps | Engine history or journal |
-| Was the outcome repeated or lost? | Count of repeated side effects, compared with the system of record | The application's ledger or database, not the agent's own report |
-| Was it one interruption or many? | Attempt count and retry source (engine, framework or platform) | Engine and framework logs and traces |
-
-Sources of signal available today are engine-specific, and which of these each engine and the OpenTelemetry GenAI conventions expose has not been checked. This is one of the gaps below.
+| Level | Guarantee when a worker is lost | Not guaranteed | Gap above it (type · layer) |
+|---|---|---|---|
+| **L0 By hand** | nothing automatic; a person restarts and reloads | everything | **G1** awareness and best practice (Coverage · Practice) |
+| **L1 Turn** | the run resumes by itself from the last finished turn; waits hold no worker; one owner per run | anything inside a turn: model calls repeat, an effect can repeat | **G2** in-flight step re-run and unknown outcome (Coverage · Infrastructure) |
+| **L2 Step** | at most the step in flight is lost; no finished step repeats; a cut-off call is reported as unknown | behaviour during platform events (drain, eviction, scale-in) | **G3** platform and scaling overlap (Continuity · Infrastructure) |
+| **L3 Cluster** | the L2 guarantees hold during rolling updates, drains and scale-in, and are measured | a team of agents restored as a group | **G4** team restore (Coverage · Infrastructure) |
+| **L4 Team** | a team restores as a group; each in-flight message is processed once | results cannot be compared or ported between systems | **G5** interface and meaning of "resume" (Standardization · Interop) |
+| **L5 Checked** | the guarantees are checked against a published contract | production failures do not become tests | **G6** production failures are not regression tests (Feedback · Evaluation) |
 
 ## Gaps
-| Gap | Type (§8) | Layer |
-|---|---|---|
-| No comprehensive, vendor-agnostic overview: guarantees, limits and behaviour on platforms such as Kubernetes are documented per product, and we found no neutral comparison (the landscape above was assembled from each product's own documentation) | Coverage | Practice |
-| No standard interface: resume, retry and history semantics, and the way a run's state is recorded, differ per engine and framework, so runs and tooling are not portable between them | Standardization | Interop |
-| Engines and frameworks re-run the step that was in flight at the crash [1][6][7][10], and do not track whether a model or tool call had already taken effect, so external effects are left to idempotency keys set by the application (see Q-PRD-02) | Coverage | Infrastructure |
-| Overlap with platform and scaling: shutdown timeouts disagree across layers (on Kubernetes: pod, engine, sidecar); eviction, OOM (out-of-memory) kills and preemption bypass graceful termination [18]; autoscalers cannot choose which replica to remove and may ignore in-flight work [19]; engine, framework and platform retries compound [6] | Continuity / Depth | Infrastructure |
-| Run survival, time to safe state and checkpoint completeness have no standard names, little tool-native measurement and no conformance scenario | Observability / Standardization | Evaluation |
+**Level gaps (one above each level, in ladder order).** Each row is what blocks the next level; the type and layer say what kind of work closes it.
 
-Also open, not detailed here: versioning covers code shape but not a changed model, prompt or tool schema under in-flight runs [5].
+| # | Gap | Type (§8) | Layer |
+|---|---|---|---|
+| G1 | No comprehensive vendor-agnostic overview and no best-practice guidance (the guide is a first step) | Coverage | Practice |
+| G2 | In-flight step re-run and unknown outcome. Effects are left to application keys; a key derived from request content can be defeated if a restored agent asks for a different request [14] | Coverage | Infrastructure |
+| G3 | Platform and scaling overlap: shutdown timeouts disagree across pod, engine and sidecar; eviction bypasses graceful stops; autoscalers pick replicas without regard to in-flight work; retries compound [8][9] | Continuity | Infrastructure |
+| G4 | No consistent restore of a group of agents with messages in flight | Coverage | Infrastructure |
+| G5 | No standard interface and no agreed meaning of "resume"; protocols do not fill it [6][7]; a measured study finds frameworks that disagree [13] | Standardization | Interop |
+| G6 | Production failures do not become regression tests | Feedback | Evaluation |
+
+**Cross-cutting gaps.** These matter at every level. G7 to G10 are what you need to claim any level: a level is reached only when its test passes and its measure is taken. G11 and G12 are what every level is built on: the runs it protects must survive version changes, and its components and data model must be agreed.
+
+| # | Gap | Type (§8) | Layer |
+|---|---|---|---|
+| G7 | Tooling: no neutral kit to inject faults and verify run survival against an effects ledger (a count of what really happened, such as refunds actually paid) | Coverage | Tool |
+| G8 | Measures: no standard names for run survival, time to safe state, checkpoint completeness, duplicate effects; no conformance scenario for production engines | Observability | Evaluation |
+| G9 | Telemetry cannot join the layers: no run id, step, retry attempt, resume or checkpoint in standard conventions; pod events and agent traces share only a pod uid; workflow metrics carry no run id [11][12] | Observability | Infrastructure |
+| G10 | No invariants, checklist or conformance scenarios | Depth / Standardization | Evaluation |
+| G11 | Versioning covers code shape, not a changed model, prompt or tool schema under in-flight runs | Coverage | Practice |
+| G12 | Reference architecture: no shared answer to what the components are (harness, runtime, engine, store, recorder), what each is responsible for, which interfaces join them, which data model they share, and how to avoid storing the same payload several times | Standardization / Coverage | Interop / Infrastructure |
+
+**Conclusion.** What can be done today is G1: awareness and best practice, with the cost and the overlap with caching, checkpoints, retries and scaling made explicit. Next come the cross-cutting gaps that every claim depends on: tooling, measures and telemetry (G7, G8, G9). Then the reference architecture and its data model (G12), because an interface joins components that must be agreed first. Then the unknown outcome and the interface together (G2, G5), platform alignment (G3), invariants and conformance (G10), and finally teams, feedback and versioning (G4, G6, G11).
 
 ## Next
-- **D3:** a reference pattern: align the platform's shutdown grace period (on Kubernetes, the pod's) with engine shutdown, and give each run one owner. Longer term, a common vocabulary and interface for durable execution of agents.
-- **D4:** names and definitions for run survival (share of in-flight runs that complete correctly after an interruption), time to safe state, and checkpoint completeness.
-- **D5:** recovery rules for interrupted runs.
-- **External:** bridge to the CNCF AI conformance work, which today says nothing on resume; input to the Observability WG on the signals above.
+- **Now (D2):** the [guide](../studies/durable-execution-guide.md) and a short checklist from its best practices (G1).
+- **D4:** names and definitions for the measures, and a neutral fault-injection and ledger kit (G7, G8, G10).
+- **D3:** a reference pattern (one owner per run; nested shutdown budgets across pod, engine and sidecar) (G3), a reference architecture with its data model (G12) and, with external bodies, the interface (G5, G2). A first sketch of a contract and a data model is being prepared separately for discussion; it is not part of this card.
+- **D5:** recovery rules for interrupted runs (the unknown-outcome rule per tool).
+- **External:** bridge to the CNCF AI conformance work, which says nothing on resume today; input to the Observability WG on run id, step and resume attributes.
 
 ## Requirements and checks
-- **REQ-A:** an in-flight run completes correctly after a crash, machine loss, deployment, scale-in or timeout (on Kubernetes: pod loss, node drain, scale-in or rolling update).
+- **REQ-A:** an in-flight run completes correctly after a crash, machine loss, deployment, scale-in or timeout.
 - **REQ-B:** after resume, no completed step is repeated and no side effect is duplicated.
 - **TEST-A:** kill a worker with no grace period during a step of a 20-step reference run; assert resume at or after the last durable step and zero duplicate effects.
-- **TEST-B** (Kubernetes case): delete a worker with a grace period and drain its node; assert the signal is handled and the run completes.
-- **TEST-C:** roll out a new worker version mid-run; assert the run finishes or resumes without non-determinism errors.
+- **TEST-B** (Kubernetes): delete a worker with a grace period and drain its node; assert the signal is handled and the run completes.
+- **TEST-C:** roll out a new worker version mid-run; assert no non-determinism errors.
 - **TEST-D:** trigger scale-in and preemption while runs are in flight; assert none is cut off or restarted from the beginning.
 - **TEST-E** (with Q-PRD-02): partition a worker from the engine, then heal; assert exactly one completion per step.
+- **TEST-F:** several processes resume the same parked step at once; assert one effect, not one per process [13].
+- **TEST-G:** after a restore the model returns a different request at a recorded step; assert a stop, never a second effect [14].
 
 None of these checks has been run yet.
 
 ## Sources
-Product pages were read on 2026-11-12. Statements about what a product does not do come from its documentation and are hypotheses until a second reviewer confirms them.
+Product pages and documents were read between 12 November and 8 December 2026, some through automatic summaries. Statements about what a product does not do come from its documentation and are hypotheses until a second reviewer confirms them. A fuller list, with how each was read, is in the [guide](../studies/durable-execution-guide.md#sources).
 
-1. Temporal, [Activities](https://docs.temporal.io/activity-definition) (also [retry policies](https://docs.temporal.io/encyclopedia/retry-policies))
-2. Temporal, [retry policies](https://docs.temporal.io/encyclopedia/retry-policies)
-3. Temporal, [limits](https://docs.temporal.io/cloud/limits)
-4. Restate, [key concepts](https://docs.restate.dev/foundations/key-concepts)
-5. Restate, [versioning](https://docs.restate.dev/operate/versioning)
-6. Dapr, [workflow features and concepts](https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-features-concepts/)
-7. DBOS, [architecture](https://docs.dbos.dev/architecture)
-8. Argo Workflows, [retries](https://argo-workflows.readthedocs.io/en/latest/retries/)
-9. Argo Workflows, [scaling](https://argo-workflows.readthedocs.io/en/latest/scaling/)
-10. LangGraph, [checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers)
-11. LangSmith, [Agent Server](https://docs.langchain.com/langsmith/agent-server)
-12. kagent, [runtime and lifecycle](https://github.com/kagent-dev/kagent/blob/main/docs/architecture/runtime-and-lifecycle.md)
-13. kagent, [persistence and checkpoints](https://github.com/kagent-dev/kagent/blob/main/docs/architecture/persistence-checkpoints-and-forks.md)
-14. Pydantic AI, [durable execution overview](https://pydantic.dev/docs/ai/integrations/durable_execution/overview/)
-15. Dapr Agents, [durable agent source](https://github.com/dapr/dapr-agents/blob/main/dapr_agents/agents/durable.py)
-16. Kubernetes, [pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
-17. Kubernetes, [disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
-18. Kubernetes, [node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
-19. KEDA, [scaling deployments](https://keda.sh/docs/2.21/concepts/scaling-deployments/)
-20. Chaos Mesh, [pod chaos](https://chaos-mesh.org/docs/simulate-pod-chaos-on-kubernetes/)
-21. Litmus, [Kubernetes faults](https://github.com/litmuschaos/chaos-charts/tree/master/faults/kubernetes)
-22. [Toxiproxy](https://github.com/Shopify/toxiproxy)
-23. CNCF landscape data, [full.json](https://landscape.cncf.io/data/full.json) (project maturity)
-24. AAIF, [ws-taxonomy-landscape](https://github.com/aaif/ws-taxonomy-landscape), `landscape/landscape.yml`, as of 10 Nov 2026
-25. CNCF, [Cloud native agentic standards](https://www.cncf.io/blog/2026/03/23/cloud-native-agentic-standards/)
-26. Temporal, [Google ADK integration](https://docs.temporal.io/develop/python/integrations/google-adk)
-27. ADK, [Dapr integration](https://adk.dev/integrations/dapr/)
-28. [Certified Kubernetes AI Conformance](https://github.com/cncf/k8s-ai-conformance)
+1. Temporal, [Activities](https://docs.temporal.io/activity-definition); [limits](https://docs.temporal.io/cloud/limits)
+2. AAIF, [ws-taxonomy-landscape](https://github.com/aaif/ws-taxonomy-landscape), `landscape/landscape.yml`, as of 10 Nov 2026
+3. Dapr, [workflow architecture](https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-architecture/) and [features and concepts](https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-features-concepts/)
+4. Restate, [durable execution](https://docs.restate.dev/concepts/durable_execution); DBOS, [architecture](https://docs.dbos.dev/architecture); Argo Workflows, [retries](https://argo-workflows.readthedocs.io/en/latest/retries/)
+5. LangGraph, [checkpointers](https://docs.langchain.com/oss/python/langgraph/checkpointers)
+6. Model Context Protocol, [specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/basic/index)
+7. A2A, [specification 1.0](https://a2a-protocol.org/latest/specification/)
+8. Kubernetes, [pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/) and [disruptions](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
+9. KEDA, [scaling deployments](https://keda.sh/docs/2.21/concepts/scaling-deployments/); Kubernetes, [node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
+10. AAIF, [Introducing Dapr durable execution for Goose](https://aaif.io/blog/introducing-dapr-durable-execution-for-goose)
+11. OpenTelemetry, [generative AI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) (development status) and [Kubernetes resource attributes](https://opentelemetry.io/docs/specs/semconv/resource/k8s/)
+12. Dapr, [metrics overview](https://docs.dapr.io/operations/observability/metrics/metrics-overview/); Temporal, [SDK metrics](https://docs.temporal.io/references/sdk-metrics)
+13. S. Khan, [Resume Means Resume](https://arxiv.org/abs/2608.03836), arXiv preprint, Aug 2026 (read through a summary; artifact not located)
+14. [ACRFence](https://arxiv.org/abs/2603.20625), arXiv preprint, 2026 (abstract level only)
