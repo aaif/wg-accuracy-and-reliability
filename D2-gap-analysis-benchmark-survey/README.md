@@ -33,6 +33,8 @@ Sections 6–8 can be answered as question cards grouped by lifecycle stage: eac
 | Q-PRD-01 | Production | Durable execution (see 10 Nov slides) | Jordan Augé | to add |
 | [Q-PRD-02](cards/Q-PRD-02-side-effect-safety.md) | Production | How do I make sure an agent's side effects happen exactly once when tools fail or time out? | Jay Prajapat | draft |
 
+| [Q-PRD-03](cards/Q-PRD-03-failure-detection.md) | Production | How do I detect an agent's silently incorrect outcome and verify its evidence? | Liang Rao (proposed joint review) | draft |
+
 ## Contributing
 
 Open a PR against this folder; one section or one card per PR keeps reviews small. Terms should come from D1; feed unclear terms back to D1. Commits need a DCO sign-off (`git commit -s`).
