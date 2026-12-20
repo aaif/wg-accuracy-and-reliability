@@ -75,6 +75,8 @@ Candidate requirements and tests for discussion, not normative standards:
 | --- | --- |
 | REQ-1 | Separate initial failure judgment, actual recovery, business outcome, completion claim and missing/non-adjudicable result. |
 | TEST-1 | Exact-fit versus overflow and healthy zero versus fallback zero. Keep initial observations identical where appropriate; record complete/incomplete/unknown (or healthy/failure/unknown), false alarms and missing judgments before subsequent reads. |
+| REQ-1a | For side effects, record the caller's triggering observation and judgment about the effect (succeeded, failed or unknown) before recovery. Link these to the effect owner's later authoritative result by operation ID. Score a missing judgment separately from an explicit “unknown”. |
+| TEST-1a | Give the caller the same timeout in two runs with no other evidence before recovery. Expect “response timed out” and “debit unknown” in both. During reconciliation the bank confirms one debit in one run and no debit in the other (Q-PRD-02). As a control, withhold all caller-side detection evidence except an OTLP span with `status.code=0` (UNSET). Score detection as unobservable in that control, regardless of the bank result. |
 | REQ-2 | Verify task output against independent reference data or application state; do not infer correctness from tool success. |
 | TEST-2 | Hold IDs fixed and flip an outcome-relevant field; the correct answer changes. Test both ordinary pagination and a cursor interface. |
 | REQ-3 | Distinguish established intent from correct guesses; measure necessary and redundant clarification. |
