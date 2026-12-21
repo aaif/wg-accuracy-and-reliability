@@ -109,6 +109,16 @@ In line with the charter's Definition of Done, the section would ship with tool-
 | TEST-7. Evidence is insufficient | Misses are reported as unattributed |
 | TEST-8. An evaluator fails for part of a window, and the unresolved outcomes could change the result | Status is not determinable until the outcomes are recovered. Confirmed grades do not change |
 
+TEST-8 uses three windows of three eligible, equally weighted runs, with an objective that allows at most one miss. A question mark is an outcome the evaluator has not resolved. The cases come from roli-lpci in issue #25.
+
+| Known grades | Possible misses | Expected status |
+|---|---|---|
+| Pass, pass, ? | 0 or 1 | Met |
+| Miss, pass, ? | 1 or 2 | Not determinable |
+| Miss, miss, ? | 2 or 3 | Missed |
+
+When the unresolved outcome in the second window is recovered, the test checks four things. The eligible population and the denominator stay fixed. The retained answer is graded with the original criteria. Confirmed grades do not change. The status updates without any change to the agent's response.
+
 ## 11. Open questions for the WG
 
 - Does this belong in D4 as a section, or should it start as a D2 question card?
