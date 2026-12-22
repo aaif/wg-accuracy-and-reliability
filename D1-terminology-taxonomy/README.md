@@ -5,8 +5,8 @@
 **Depends on**: nothing — root dependency  
 **Status**: v1.0.0  
 **Authors & Editors**: Jordan Augé (Cisco), Casper Nielsen (Diagrid)  
-**Contributors (ARWG)**: Brian Malone (BrightQuery), Edward Wertz (Hashgraph), Jessie Zhang (Autodesk), Liang Rao (Tubban Technologies), Matt O'Shaughnessy (Center for Democracy & Technology), Matthew Khouzam (Ericsson), Nicolas Bonnet (Autodesk), Pramod Begur Nagaraj (LinkedIn), Robert Bischof (SAP), Sanjeev Suresh (Uber), Wojciech Błaszak (Golf)  
-**Acknowledgements (external reviewers)**: Adora Nwodo (`@AdoraNwodo`), Anoshan Jayahanthan (WSO2, `@AnoshanJ`), Empire Labs (`@narko4u`), Jay Prajapat (`@jayy-prajapat`), Junjie Bu (Google, `@mindpower`), `@Rul1an` (Ignite Group), Sean M (UnGovr.org, `@smcd`)
+**Contributors**: Adora Nwodo (`@AdoraNwodo`), Anoshan Jayahanthan (WSO2, `@AnoshanJ`), Brian Malone (BrightQuery), Edward Wertz (Hashgraph), Empire Labs (`@narko4u`), Jay Prajapat (`@jayy-prajapat`), Jessie Zhang (Autodesk), Liang Rao (Tubban Technologies), Matt O'Shaughnessy (Center for Democracy & Technology), Nicolas Bonnet (Autodesk), Pramod Begur Nagaraj (LinkedIn), Robert Bischof (SAP), `@Rul1an` (Ignite Group), Sanjeev Suresh (Uber), Sean M (UnGovr.org, `@smcd`), Wojciech Błaszak (Golf)  
+**Acknowledgements (Taxonomy & Landscape WS reviewers)**: Junjie Bu (Google, `@mindpower`), Matthew Khouzam (Ericsson, `@MatthewKhouzam`)
 
 ---
 
