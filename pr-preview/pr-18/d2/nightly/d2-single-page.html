@@ -93,7 +93,6 @@
   <link rel="stylesheet" href="../../assets/site.css" />
 </head>
 <body>
-<div class="wip"><strong>Work in progress.</strong> Nightly build of 2026-12-22, not reviewed or released. Preview of pull request #18.</div>
 <div class="nav"><a href="../../index.html">All deliverables</a> | <a href="../../d2/index.html">D2 versions</a> | <a href="../../d2/nightly/index.html">Nightly</a> | <a href="../../d2/nightly/d2-single-page.html">Single page</a> | <a href="../../d2/nightly/d2-deliverable.pdf">PDF</a></div>
 <header id="title-block-header">
 <h1 class="title">D2 — Gap Analysis and Benchmark Survey</h1>
@@ -194,33 +193,26 @@ id="toc-q-prd-01--how-do-i-keep-a-long-running-agent-run-going-when-the-process-
 · How do I keep a long-running agent run going when the process running
 it crashes, restarts or is moved?</a>
 <ul>
-<li><a
-href="#1-why-durable-execution-matters--and-across-the-whole-lifecycle"
-id="toc-1-why-durable-execution-matters--and-across-the-whole-lifecycle">1.
-Why durable execution matters — and across the whole lifecycle</a></li>
-<li><a
-href="#2-the-simple-ingredients--and-practical-answers-to-common-concerns"
-id="toc-2-the-simple-ingredients--and-practical-answers-to-common-concerns">2.
-The simple ingredients — and practical answers to common
-concerns</a></li>
+<li><a href="#1-why-durable-execution-matters-across-the-lifecycle"
+id="toc-1-why-durable-execution-matters-across-the-lifecycle">1. Why
+durable execution matters across the lifecycle</a></li>
+<li><a href="#2-core-ingredients-and-practical-deployment-concerns"
+id="toc-2-core-ingredients-and-practical-deployment-concerns">2. Core
+ingredients and practical deployment concerns</a></li>
 <li><a href="#3-what-exists-today--and-what-remains-unknown"
 id="toc-3-what-exists-today--and-what-remains-unknown">3. What exists
 today — and what remains unknown</a></li>
 <li><a
-href="#4-evaluating-durability-separation-of-concerns-and-six-plain-english-questions"
-id="toc-4-evaluating-durability-separation-of-concerns-and-six-plain-english-questions">4.
-Evaluating durability: separation of concerns and six plain-English
-questions</a></li>
+href="#4-evaluating-durability-separation-of-concerns-and-six-dimensions"
+id="toc-4-evaluating-durability-separation-of-concerns-and-six-dimensions">4.
+Evaluating durability: separation of concerns and six
+dimensions</a></li>
 <li><a href="#5-key-gaps-operational-impact-and-remediation-paths"
 id="toc-5-key-gaps-operational-impact-and-remediation-paths">5. Key
 gaps, operational impact, and remediation paths</a></li>
 <li><a href="#6-requirements-and-checks"
 id="toc-6-requirements-and-checks">6. Requirements and checks</a></li>
-<li><a
-href="#7-conclusion-putting-durable-execution-in-production--today-and-after-the-gaps-are-closed"
-id="toc-7-conclusion-putting-durable-execution-in-production--today-and-after-the-gaps-are-closed">7.
-Conclusion: putting durable execution in production — today and after
-the gaps are closed</a></li>
+<li><a href="#7-conclusion" id="toc-7-conclusion">7. Conclusion</a></li>
 <li><a href="#appendix-a--landscape-synthesis"
 id="toc-appendix-a--landscape-synthesis">Appendix A · Landscape
 synthesis</a></li>
@@ -254,40 +246,33 @@ id="toc-durable-execution-for-agents-a-practitioner-playbook-for-using-the-ecosy
 execution for agents: a practitioner playbook for using the ecosystem
 today</a>
 <ul>
-<li><a
-href="#1-fast-overview-when-durability-is-warranted-and-which-topology-fits"
-id="toc-1-fast-overview-when-durability-is-warranted-and-which-topology-fits">1.
-Fast overview: when durability is warranted and which topology
-fits</a></li>
-<li><a href="#2-apply-crash-test-and-ship-to-production-today"
-id="toc-2-apply-crash-test-and-ship-to-production-today">2. Apply,
-crash-test, and ship to production today</a></li>
-<li><a href="#3-deep-dive-how-recovery-actually-works"
-id="toc-3-deep-dive-how-recovery-actually-works">3. Deep dive: how
-recovery actually works</a></li>
-<li><a
-href="#4-deep-dive-where-to-attach-durability-and-how-to-reuse-engines"
-id="toc-4-deep-dive-where-to-attach-durability-and-how-to-reuse-engines">4.
-Deep dive: where to attach durability and how to reuse engines</a></li>
-<li><a href="#5-deep-dive-protocol-storage-and-observability-realities"
-id="toc-5-deep-dive-protocol-storage-and-observability-realities">5.
-Deep dive: protocol, storage, and observability realities</a></li>
-<li><a href="#6-certification-today-and-where-open-ecosystem-gaps-begin"
-id="toc-6-certification-today-and-where-open-ecosystem-gaps-begin">6.
-Certification today and where open ecosystem gaps begin</a></li>
-<li><a href="#appendix-a--seven-durable-execution-practice-groups"
-id="toc-appendix-a--seven-durable-execution-practice-groups">Appendix A
-· Seven durable-execution practice groups</a></li>
-<li><a
-href="#appendix-b--technical-reference-tables-protocols-storage-observability-profiles"
-id="toc-appendix-b--technical-reference-tables-protocols-storage-observability-profiles">Appendix
-B · Technical reference tables (protocols, storage, observability,
-profiles)</a></li>
-<li><a href="#appendix-c--measures-you-can-compute-today"
-id="toc-appendix-c--measures-you-can-compute-today">Appendix C ·
-Measures you can compute today</a></li>
-<li><a href="#appendix-d--glossary"
-id="toc-appendix-d--glossary">Appendix D · Glossary</a></li>
+<li><a href="#1-when-durability-is-warranted-and-which-topology-fits"
+id="toc-1-when-durability-is-warranted-and-which-topology-fits">1. When
+durability is warranted and which topology fits</a></li>
+<li><a href="#2-applying-testing-and-deploying-durable-execution"
+id="toc-2-applying-testing-and-deploying-durable-execution">2. Applying,
+testing, and deploying durable execution</a></li>
+<li><a href="#3-recovery-mechanics" id="toc-3-recovery-mechanics">3.
+Recovery mechanics</a></li>
+<li><a href="#4-attachment-points-and-workflow-engine-reuse"
+id="toc-4-attachment-points-and-workflow-engine-reuse">4. Attachment
+points and workflow-engine reuse</a></li>
+<li><a href="#5-protocol-storage-and-observability-constraints"
+id="toc-5-protocol-storage-and-observability-constraints">5. Protocol,
+storage, and observability constraints</a></li>
+<li><a href="#6-certification-and-open-ecosystem-gaps"
+id="toc-6-certification-and-open-ecosystem-gaps">6. Certification and
+open ecosystem gaps</a></li>
+<li><a href="#appendix-a-practice-groups"
+id="toc-appendix-a-practice-groups">Appendix A: Practice groups</a></li>
+<li><a href="#appendix-b-technical-reference-tables"
+id="toc-appendix-b-technical-reference-tables">Appendix B: Technical
+reference tables</a></li>
+<li><a href="#appendix-c-computable-measures"
+id="toc-appendix-c-computable-measures">Appendix C: Computable
+measures</a></li>
+<li><a href="#appendix-d-glossary" id="toc-appendix-d-glossary">Appendix
+D: Glossary</a></li>
 <li><a href="#sources-1" id="toc-sources-1">Sources</a></li>
 </ul></li>
 <li><a href="#durable-execution-for-agents-references"
@@ -1156,12 +1141,8 @@ Recoverability, operational fault robustness, repeated-run success rate
 (failure detection &amp; evidence integrity) · <strong>Author:</strong>
 Jordan Augé · <strong>Declared interest:</strong> vendor-neutral;
 candidate gaps for WG discussion, not adopted standards.</p>
-<p><em>Intended audience: engineers running agents that last longer than
-a few seconds, wait on humans, or modify external systems, and
-evaluators assessing their reliability.</em></p>
-<h2
-id="1-why-durable-execution-matters--and-across-the-whole-lifecycle">1.
-Why durable execution matters — and across the whole lifecycle</h2>
+<h2 id="1-why-durable-execution-matters-across-the-lifecycle">1. Why
+durable execution matters across the lifecycle</h2>
 <p>Teams running agents beyond short interactive chats encounter the
 same three operational failures:</p>
 <ul>
@@ -1250,9 +1231,8 @@ uncertain outcomes are surfaced explicitly for reconciliation rather
 than guessed, and recorded production failures can be turned into
 permanent regression tests.</li>
 </ul>
-<h2
-id="2-the-simple-ingredients--and-practical-answers-to-common-concerns">2.
-The simple ingredients — and practical answers to common concerns</h2>
+<h2 id="2-core-ingredients-and-practical-deployment-concerns">2. Core
+ingredients and practical deployment concerns</h2>
 <p>Durable execution can sound complex because it touches storage,
 distributed systems, and cloud platforms. In practice, the core
 mechanism rests on four straightforward ingredients:</p>
@@ -1395,9 +1375,8 @@ violations while omitting durable-execution engines and unknown-outcome
 states [13]. A concise tabular synthesis of the ecosystem sits in
 <strong>Appendix A</strong>.</p>
 <h2
-id="4-evaluating-durability-separation-of-concerns-and-six-plain-english-questions">4.
-Evaluating durability: separation of concerns and six plain-English
-questions</h2>
+id="4-evaluating-durability-separation-of-concerns-and-six-dimensions">4.
+Evaluating durability: separation of concerns and six dimensions</h2>
 <p>To analyse what is missing objectively, it helps to separate the four
 logical layers involved in a durable run: the
 <strong>platform/runtime</strong> (which manages worker processes and
@@ -1790,10 +1769,7 @@ off an active step. <em>Check:</em> Drain a node while a run is in
 flight; verify the stop signal is honoured within nested shutdown
 budgets and the run finishes cleanly.</li>
 </ul>
-<h2
-id="7-conclusion-putting-durable-execution-in-production--today-and-after-the-gaps-are-closed">7.
-Conclusion: putting durable execution in production — today and after
-the gaps are closed</h2>
+<h2 id="7-conclusion">7. Conclusion</h2>
 <p><strong>What you can put in production today.</strong> Durable
 execution for single-agent runs does not require waiting for new
 standards. Teams can ship reliable agents today by following four core
@@ -2269,27 +2245,32 @@ id="durable-execution-for-agents-a-practitioner-playbook-for-using-the-ecosystem
 execution for agents: a practitioner playbook for using the ecosystem
 today</h1>
 <p><em>A hands-on engineering guide to keeping long-running AI agents
-reliable across crashes, restarts, deployments, and multi-day waits —
-using the open-source ecosystem available today.</em></p>
-<p><strong>How to read this guide (multilevel structure):</strong></p>
+reliable across crashes, restarts, deployments, and multi-day waits
+using the open-source ecosystem.</em></p>
+<p><strong>Table of contents</strong></p>
+<ol type="1">
+<li><a
+href="#1-when-durability-is-warranted-and-which-topology-fits">When
+durability is warranted and which topology fits</a></li>
+<li><a
+href="#2-applying-testing-and-deploying-durable-execution">Applying,
+testing, and deploying durable execution</a></li>
+<li><a href="#3-recovery-mechanics">Recovery mechanics</a></li>
+<li><a href="#4-attachment-points-and-workflow-engine-reuse">Attachment
+points and workflow-engine reuse</a></li>
+<li><a
+href="#5-protocol-storage-and-observability-constraints">Protocol,
+storage, and observability constraints</a></li>
+<li><a href="#6-certification-and-open-ecosystem-gaps">Certification and
+open ecosystem gaps</a></li>
+</ol>
 <ul>
-<li><strong>Fast pass (<a
-href="#1-fast-overview-when-durability-is-warranted-and-which-topology-fits">§1</a>–<a
-href="#2-apply-crash-test-and-ship-to-production-today">§2</a>):</strong>
-End-to-end overview — the refund-agent crash timeline, cost/benefit
-criteria across deployment topologies, stack integration, a runnable
-<code>SIGKILL</code> experiment, and a 10-item production readiness
-checklist.</li>
-<li><strong>Engineering deep dives (<a
-href="#3-deep-dive-how-recovery-actually-works">§3</a>–<a
-href="#6-certification-today-and-where-open-ecosystem-gaps-begin">§6</a>):</strong>
-Recovery mechanics (checkpoint, journal replay, cache, and hybrid
-trade-offs), attachment points (Ways A–D),
-protocol/storage/observability limits, CNCF engine alignment, and
-certification boundaries.</li>
-<li><strong>Reference appendices (Appendices A–D):</strong> Seven
-practice groups, technical comparison tables, 14 computable measures,
-and glossary.</li>
+<li><a href="#appendix-a-practice-groups">Appendix A · Practice
+groups</a> · <a href="#appendix-b-technical-reference-tables">Appendix B
+· Technical reference tables</a> · <a
+href="#appendix-c-computable-measures">Appendix C · Computable
+measures</a> · <a href="#appendix-d-glossary">Appendix D ·
+Glossary</a></li>
 </ul>
 <p><strong>Running example.</strong> Throughout this guide, consider a
 <strong>refund agent</strong>: it ingests a customer request, calls an
@@ -2306,9 +2287,8 @@ human prompts, or duplicating side effects.</p>
 <p><img src="../figures/refund-crash-timeline.png"
 alt="Refund agent timeline showing four crash moments and recovery outcomes" /></p>
 <hr />
-<h2
-id="1-fast-overview-when-durability-is-warranted-and-which-topology-fits">1.
-Fast overview: when durability is warranted and which topology fits</h2>
+<h2 id="1-when-durability-is-warranted-and-which-topology-fits">1. When
+durability is warranted and which topology fits</h2>
 <p>Durability introduces measurable overhead: one synchronous write per
 external boundary on the critical path, persistent storage and retention
 governance for prompts and outputs, determinism constraints on
@@ -2406,8 +2386,8 @@ validation environments) counting actual committed actions in the system
 of record.</li>
 </ol>
 <hr />
-<h2 id="2-apply-crash-test-and-ship-to-production-today">2. Apply,
-crash-test, and ship to production today</h2>
+<h2 id="2-applying-testing-and-deploying-durable-execution">2. Applying,
+testing, and deploying durable execution</h2>
 <h3 id="21-integration-patterns-by-stack">2.1 Integration patterns by
 stack</h3>
 <ul>
@@ -2462,8 +2442,8 @@ reconciliation instead of blindly paying twice. Expect roughly 2–15 ms
 write overhead per step on local SQLite or 10–50 ms on a remote database
 <em>(illustrative; measure p50/p99 on your own store)</em> — tiny beside
 multi-second LLM calls or multi-day human waits.</p>
-<h3 id="23-eight-rules-for-this-week--and-common-anti-patterns">2.3
-Eight rules for this week — and common anti-patterns</h3>
+<h3 id="23-core-operational-rules-and-anti-patterns">2.3 Core
+operational rules and anti-patterns</h3>
 <p>Start with these <strong>eight rules</strong> (grouped design-review
 practices with sub-items sit in <strong>Appendix A</strong>):</p>
 <ol type="1">
@@ -2491,8 +2471,8 @@ tool, stuffing large prompts into engine history, assuming eviction or
 out-of-memory kills are graceful, or holding an idle worker process
 during a multi-day human wait.</p>
 <hr />
-<h3 id="24-production-readiness-checklist-ship-today">2.4 Production
-readiness checklist (ship today)</h3>
+<h3 id="24-production-readiness-checklist">2.4 Production readiness
+checklist</h3>
 <p>Before deploying a durable agent to production with today's
 ecosystem, verify every item below:</p>
 <ul class="task-list">
@@ -2544,8 +2524,7 @@ explicitly states what is <em>not</em> covered (such as multi-agent team
 restore).</label></li>
 </ul>
 <hr />
-<h2 id="3-deep-dive-how-recovery-actually-works">3. Deep dive: how
-recovery actually works</h2>
+<h2 id="3-recovery-mechanics">3. Recovery mechanics</h2>
 <h3 id="31-two-rules-every-durable-engine-relies-on">3.1 Two rules every
 durable engine relies on</h3>
 <p>When a worker process dies in the middle of an external call — a
@@ -2737,9 +2716,8 @@ logs carrying IDs only). One strict rule cuts across all of them:
 record</strong> — store a reference to the principal and re-acquire
 credentials on resume.</p>
 <hr />
-<h2
-id="4-deep-dive-where-to-attach-durability-and-how-to-reuse-engines">4.
-Deep dive: where to attach durability and how to reuse engines</h2>
+<h2 id="4-attachment-points-and-workflow-engine-reuse">4. Attachment
+points and workflow-engine reuse</h2>
 <h3
 id="41-mapping-workflow-engines-to-agents--and-what-cannot-be-reused-as-is">4.1
 Mapping workflow engines to agents — and what cannot be reused
@@ -2814,8 +2792,8 @@ granularity; and enabling native framework persistence (Way B) takes the
 least effort while limiting you to whatever the framework chooses to
 record.</p>
 <hr />
-<h2 id="5-deep-dive-protocol-storage-and-observability-realities">5.
-Deep dive: protocol, storage, and observability realities</h2>
+<h2 id="5-protocol-storage-and-observability-constraints">5. Protocol,
+storage, and observability constraints</h2>
 <p>Before deploying any engine, three practical limitations in today's
 ecosystem shape how you wire an agent (full comparison matrices sit in
 <strong>Appendix B</strong>).</p>
@@ -2872,10 +2850,10 @@ default sidecar body limit [S3]), aligned sidecar/pod shutdown timeouts
 (5 s default vs Kubernetes's 30 s default [S43, S53]), and multi-agent
 team restore to your application and platform configuration.</p>
 <hr />
-<h2 id="6-certification-today-and-where-open-ecosystem-gaps-begin">6.
-Certification today and where open ecosystem gaps begin</h2>
-<h3 id="61-can-i-certify-my-agent-or-mas-as-durable-today">6.1 Can I
-certify my agent or MAS as durable today?</h3>
+<h2 id="6-certification-and-open-ecosystem-gaps">6. Certification and
+open ecosystem gaps</h2>
+<h3 id="61-certification-boundaries-today">6.1 Certification boundaries
+today</h3>
 <p>A system is never simply "durable" or "not durable" — it is described
 by <strong>six independent evaluation dimensions</strong>: <em>Recorded
 depth</em> (Nothing, Turn, or Step), <em>Effect safety</em>
@@ -2921,8 +2899,7 @@ the focus of ongoing architecture, protocol, and evaluation work across
 the community.</p>
 <hr />
 <hr />
-<h2 id="appendix-a--seven-durable-execution-practice-groups">Appendix A
-· Seven durable-execution practice groups</h2>
+<h2 id="appendix-a-practice-groups">Appendix A: Practice groups</h2>
 <p>Rather than 34 flat rules to memorise, operational practices fall
 into <strong>seven cohesive groups</strong> (each with concrete
 sub-items and the refund-agent risk it prevents). Group 7 also notes two
@@ -3046,10 +3023,8 @@ reference and re-acquire tokens on resume), and apply encryption and
 retention policies to stored prompts and answers [S13].</li>
 </ul>
 <hr />
-<h2
-id="appendix-b--technical-reference-tables-protocols-storage-observability-profiles">Appendix
-B · Technical reference tables (protocols, storage, observability,
-profiles)</h2>
+<h2 id="appendix-b-technical-reference-tables">Appendix B: Technical
+reference tables</h2>
 <h3 id="b1-protocols-client-keys-repeat-safety-and-in-flight-reads">B.1
 Protocols: client keys, repeat safety, and in-flight reads</h3>
 <table>
@@ -3249,8 +3224,8 @@ system profiles (from documentation)</h3>
 </tbody>
 </table>
 <hr />
-<h2 id="appendix-c--measures-you-can-compute-today">Appendix C ·
-Measures you can compute today</h2>
+<h2 id="appendix-c-computable-measures">Appendix C: Computable
+measures</h2>
 <p>These can be computed from an effects ledger, engine records,
 platform events, and telemetry. Their names are candidate
 definitions.</p>
@@ -3363,7 +3338,7 @@ with a step in flight</td>
 </tbody>
 </table>
 <hr />
-<h2 id="appendix-d--glossary">Appendix D · Glossary</h2>
+<h2 id="appendix-d-glossary">Appendix D: Glossary</h2>
 <p>Every term is defined inline on first use; this table collects them
 for quick lookup.</p>
 <table>

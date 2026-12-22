@@ -29,7 +29,6 @@ the process running it crashes, restarts or is moved?</title>
   <link rel="stylesheet" href="../../../assets/site.css" />
 </head>
 <body>
-<div class="wip"><strong>Work in progress.</strong> Nightly build of 2026-12-22, not reviewed or released. Preview of pull request #18.</div>
 <div class="nav"><a href="../../../index.html">All deliverables</a> | <a href="../../../d2/index.html">D2 versions</a> | <a href="../../../d2/nightly/index.html">Nightly</a> | <a href="../../../d2/nightly/d2-single-page.html">Single page</a> | <a href="../../../d2/nightly/d2-deliverable.pdf">PDF</a></div>
 <h1
 id="q-prd-01--how-do-i-keep-a-long-running-agent-run-going-when-the-process-running-it-crashes-restarts-or-is-moved">Q-PRD-01
@@ -46,12 +45,8 @@ Recoverability, operational fault robustness, repeated-run success rate
 (failure detection &amp; evidence integrity) · <strong>Author:</strong>
 Jordan Augé · <strong>Declared interest:</strong> vendor-neutral;
 candidate gaps for WG discussion, not adopted standards.</p>
-<p><em>Intended audience: engineers running agents that last longer than
-a few seconds, wait on humans, or modify external systems, and
-evaluators assessing their reliability.</em></p>
-<h2
-id="1-why-durable-execution-matters--and-across-the-whole-lifecycle">1.
-Why durable execution matters — and across the whole lifecycle</h2>
+<h2 id="1-why-durable-execution-matters-across-the-lifecycle">1. Why
+durable execution matters across the lifecycle</h2>
 <p>Teams running agents beyond short interactive chats encounter the
 same three operational failures:</p>
 <ul>
@@ -141,9 +136,8 @@ uncertain outcomes are surfaced explicitly for reconciliation rather
 than guessed, and recorded production failures can be turned into
 permanent regression tests.</li>
 </ul>
-<h2
-id="2-the-simple-ingredients--and-practical-answers-to-common-concerns">2.
-The simple ingredients — and practical answers to common concerns</h2>
+<h2 id="2-core-ingredients-and-practical-deployment-concerns">2. Core
+ingredients and practical deployment concerns</h2>
 <p>Durable execution can sound complex because it touches storage,
 distributed systems, and cloud platforms. In practice, the core
 mechanism rests on four straightforward ingredients:</p>
@@ -286,9 +280,8 @@ violations while omitting durable-execution engines and unknown-outcome
 states [13]. A concise tabular synthesis of the ecosystem sits in
 <strong>Appendix A</strong>.</p>
 <h2
-id="4-evaluating-durability-separation-of-concerns-and-six-plain-english-questions">4.
-Evaluating durability: separation of concerns and six plain-English
-questions</h2>
+id="4-evaluating-durability-separation-of-concerns-and-six-dimensions">4.
+Evaluating durability: separation of concerns and six dimensions</h2>
 <p>To analyse what is missing objectively, it helps to separate the four
 logical layers involved in a durable run: the
 <strong>platform/runtime</strong> (which manages worker processes and
@@ -681,10 +674,7 @@ off an active step. <em>Check:</em> Drain a node while a run is in
 flight; verify the stop signal is honoured within nested shutdown
 budgets and the run finishes cleanly.</li>
 </ul>
-<h2
-id="7-conclusion-putting-durable-execution-in-production--today-and-after-the-gaps-are-closed">7.
-Conclusion: putting durable execution in production — today and after
-the gaps are closed</h2>
+<h2 id="7-conclusion">7. Conclusion</h2>
 <p><strong>What you can put in production today.</strong> Durable
 execution for single-agent runs does not require waiting for new
 standards. Teams can ship reliable agents today by following four core
