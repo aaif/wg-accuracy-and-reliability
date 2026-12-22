@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Durable execution for agents: a practitioner playbook for using
+the ecosystem today</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="../../../../assets/site.css" />
+</head>
+<body>
+<div class="wip"><strong>Work in progress.</strong> Nightly build of 2026-12-22, not reviewed or released. Preview of pull request #18.</div>
+<div class="nav"><a href="../../../../index.html">All deliverables</a> | <a href="../../../../d2/index.html">D2 versions</a> | <a href="../../../../d2/nightly/index.html">Nightly</a> | <a href="../../../../d2/nightly/d2-single-page.html">Single page</a> | <a href="../../../../d2/nightly/d2-deliverable.pdf">PDF</a></div>
+<h1
+id="durable-execution-for-agents-a-practitioner-playbook-for-using-the-ecosystem-today">Durable
+execution for agents: a practitioner playbook for using the ecosystem
+today</h1>
+<p><em>A hands-on engineering guide to keeping long-running AI agents
+reliable across crashes, restarts, deployments, and multi-day waits —
+using the open-source ecosystem available today.</em></p>
+<p><strong>How to read this guide (multilevel structure):</strong></p>
+<ul>
+<li><strong>Fast pass (<a
+href="#1-fast-overview-when-durability-is-warranted-and-which-topology-fits">§1</a>–<a
+href="#2-apply-crash-test-and-ship-to-production-today">§2</a>):</strong>
+End-to-end overview — the refund-agent crash timeline, cost/benefit
+criteria across deployment topologies, stack integration, a runnable
+<code>SIGKILL</code> experiment, and a 10-item production readiness
+checklist.</li>
+<li><strong>Engineering deep dives (<a
+href="#3-deep-dive-how-recovery-actually-works">§3</a>–<a
+href="#6-certification-today-and-where-open-ecosystem-gaps-begin">§6</a>):</strong>
+Recovery mechanics (checkpoint, journal replay, cache, and hybrid
+trade-offs), attachment points (Ways A–D),
+protocol/storage/observability limits, the standalone CNCF <a
+href="dapr-worked-example.html">Dapr worked example</a>, and
+certification boundaries.</li>
+<li><strong>Reference appendices (Appendices A–D):</strong> Seven
+practice groups, technical comparison tables, 14 computable measures,
+and glossary.</li>
+</ul>
+<p><strong>Running example.</strong> Throughout this guide, consider a
+<strong>refund agent</strong>: it ingests a customer request, calls an
+LLM to plan, queries an order database, calls an LLM to decide, waits up
+to two days for human approval above a monetary threshold, transfers 180
+EUR via a payment API, and sends a confirmation email. The process
+executing it (the <strong>worker</strong>) can terminate at any point —
+unhandled exception, host suspension, rolling deployment, node drain, or
+network timeout. Orchestrators restart terminated processes with empty
+memory. <strong>Durable execution</strong> persists progress at each
+external boundary so a replacement worker replays finished steps from
+storage and resumes without re-paying earlier model calls, repeating
+human prompts, or duplicating side effects.</p>
+<p><img src="../figures/refund-crash-timeline.png"
+alt="Refund agent timeline showing four crash moments and recovery outcomes" /></p>
+<hr />
+<h2
+id="1-fast-overview-when-durability-is-warranted-and-which-topology-fits">1.
+Fast overview: when durability is warranted and which topology fits</h2>
+<p>Durability introduces measurable overhead: one synchronous write per
+external boundary on the critical path, persistent storage and retention
+governance for prompts and outputs, determinism constraints on
+orchestration code, and potential format coupling to an engine. The
+engineering decision reduces to comparing <strong>expected failure
+cost</strong> (re-executed token spend, duplicated or lost state
+transitions, dropped human waits) against <strong>protection
+overhead</strong>.</p>
+<h3
+id="11-workload-selection-when-durability-pays-off-and-when-to-omit-it">1.1
+Workload selection: when durability pays off and when to omit it</h3>
+<p>Omit durable execution for stateless, low-latency, read-only
+interactions (single-turn Q&amp;A or inexpensive exploratory queries)
+where restarting from scratch is cheaper than persisting state.</p>
+<p>Durability is warranted across six operational workload classes.
+<strong>Transactional agents</strong> (payments, ticketing,
+infrastructure provisioning) require step-level recording paired with
+keyed or reconcilable effects. <strong>Human-in-the-loop
+workflows</strong> (compliance sign-off, approval gates) require
+worker-free waits so thousands of parked runs do not pin compute.
+<strong>Long-horizon benchmarks and batch evaluations</strong> (e.g.,
+5,000 model calls at $0.02 = <span
+class="math inline">100, <em>w</em><em>h</em><em>e</em><em>r</em><em>e</em><em>a</em><em>n</em><em>i</em><em>n</em><em>t</em><em>e</em><em>r</em><em>r</em><em>u</em><em>p</em><em>t</em><em>i</em><em>o</em><em>n</em><em>a</em><em>t</em><em>c</em><em>a</em><em>l</em><em>l</em>4, 200<em>w</em><em>a</em><em>s</em><em>t</em><em>e</em><em>s</em> </span>84)
+justify step-level journaling on a local store at negligible overhead.
+<strong>Autonomous coding, CI, and remediation agents</strong> use step
+recording and graceful drain handling to survive sandbox timeouts and
+rolling updates. <strong>Local CLI and developer agents</strong>
+(long-horizon research or repository refactoring) benefit from local
+SQLite or append-only JSONL step logs across process signals, host
+suspension, and API rate limits. <strong>Event-driven reactive
+agents</strong> (webhooks, chatops, incident responders) leverage
+durable state to scale compute down between arriving events.
+<em>(Collaborating multi-agent systems exchanging messages also require
+consistent team-level recovery, which is not yet available off the
+shelf.)</em></p>
+<h3
+id="12-deployment-topologies-local-process-single-node-and-multi-replica-clusters">1.2
+Deployment topologies: local process, single node, and multi-replica
+clusters</h3>
+<p>Durable execution is not tied to Kubernetes; match the persistence
+and control layers to the actual failure domain of your deployment.</p>
+<p>In a <strong>local process or workstation runtime</strong> (CLI
+agents, offline benchmarks, developer assistants), failures are process
+signals (<code>SIGINT</code>/<code>SIGKILL</code>), host sleep, network
+drops, and provider rate limits. A local SQLite WAL table or append-only
+JSONL step journal plus position-derived idempotency keys is sufficient
+— no distributed workflow server is needed.</p>
+<p>On a <strong>single host or VM daemon</strong>, failures include
+process crashes, out-of-memory kills, and software deployments. A
+relational database backing the step journal and checkpoints, paired
+with a clean <code>SIGTERM</code> handler, covers most runs; introducing
+a lightweight Postgres-backed engine (such as DBOS) becomes worthwhile
+when runs suspend for hours waiting on webhooks or human approvals.</p>
+<p>In a <strong>multi-replica Kubernetes cluster</strong>, failures
+include rolling updates, voluntary node drains, spot/preemptible
+evictions, autoscaler scale-in, and network partitions across concurrent
+replicas. Here a <strong>durable workflow engine</strong> (such as Dapr
+Workflow, Temporal, Restate, or DBOS) is required to enforce
+single-writer ownership via leases, manage durable timers and external
+signals, and wake parked runs on any available pod — paired with an
+object store for large payloads and nested shutdown budgets.</p>
+<h3 id="13-overlap-with-existing-mechanisms--and-six-prerequisites">1.3
+Overlap with existing mechanisms — and six prerequisites</h3>
+<p>Existing reliability primitives solve adjacent problems but do not
+substitute for durable execution. A <strong>response cache</strong>
+eliminates duplicate LLM spend on identical prompts yet tracks neither
+run position nor side effects; <strong>manual checkpoints</strong>
+support explicit pause/resume yet cannot disambiguate in-flight tool
+calls; <strong>retries with backoff</strong> recover from transient
+network faults inside a live process, not a dead worker; <strong>message
+queues</strong> protect single short jobs rather than multi-step,
+multi-day state transitions; and <strong>Kubernetes restart
+policies</strong> replace terminated pods with empty memory. Retain what
+fits and add only the missing record or control layer.</p>
+<p>Before enabling durability, verify <strong>six prerequisites</strong>
+so an engine does not merely replay existing defects faster:</p>
+<ol type="1">
+<li>A stable <code>run_id</code> that outlives any worker process, with
+step positions indexed by execution order rather than prompt
+content.</li>
+<li>A tool inventory classifying every tool as <em>pure</em>,
+<em>read-only</em>, <em>idempotent</em>, <em>keyed</em>,
+<em>reconcilable</em>, or <em>unsafe</em> (defaulting undeclared tools
+to <code>unsafe</code>).</li>
+<li>Deterministic orchestration glue between boundary calls (no
+unrecorded clocks, RNGs, UUIDs, or unordered set iterations driving
+control flow).</li>
+<li>Serialisable working state with <strong>zero embedded
+secrets</strong> (credentials remain in a secret manager and are
+re-acquired on resume).</li>
+<li>One retry owner per boundary (disable stacked retries across HTTP
+clients, frameworks, and engines).</li>
+<li>An external <strong>effects ledger</strong> (at minimum in
+validation environments) counting actual committed actions in the system
+of record.</li>
+</ol>
+<hr />
+<h2 id="2-apply-crash-test-and-ship-to-production-today">2. Apply,
+crash-test, and ship to production today</h2>
+<h3 id="21-integration-patterns-by-stack">2.1 Integration patterns by
+stack</h3>
+<ul>
+<li><strong>Custom loop / local CLI agent:</strong> wrap each model and
+tool call in a <code>record_step(run_id, step_pos, fn)</code> helper
+backed by SQLite (WAL mode). Persist
+<code>(run_id, step_pos, "started")</code> before invoking a tool, pass
+<code>key = f"{run_id}:{step_pos}"</code> as the idempotency key, serve
+committed rows from SQLite on restart, and halt for reconciliation on
+any <code>started</code> row belonging to an unsafe tool.</li>
+<li><strong>LangGraph:</strong> attach a persistent checkpointer
+(<code>SqliteSaver</code> locally, <code>PostgresSaver</code> in
+production) [S21], isolate <strong>each side-effecting tool in its own
+graph node</strong> (so node-start resume never re-executes a committed
+effect alongside another call), and pass a position-derived idempotency
+key.</li>
+<li><strong>Pydantic AI, Google ADK, or backend services:</strong> run
+on Dapr Workflow, Temporal, Restate, or DBOS [S1, S12, S18, S20, S45];
+wrap each model and tool invocation as an activity/step, externalise
+large payloads by reference, and forward position-derived keys to
+receivers.</li>
+<li><strong>Unmodified CLI harness (e.g., Goose):</strong> wrap each
+conversation turn as one engine activity [S44] to survive crashes across
+turns immediately, and enforce idempotency keys on side-effecting tools
+inside the turn.</li>
+</ul>
+<h3 id="22-run-the-included-double-refund-crash-experiment">2.2 Run the
+included double-refund crash experiment</h3>
+<p>Run the zero-dependency Python script next to this guide to inject a
+real <code>SIGKILL</code> (<code>kill -9</code>) right after a simulated
+bank commits a 180 EUR refund, before the agent receives the reply:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> demo_refund_crash.py</span></code></pre></div>
+<p>Observed output from <a
+href="demo_refund_crash.py">demo_refund_crash.py</a>:</p>
+<pre class="text"><code>Mode    | Refund | Email | Extra | Miss | LLM | Ask | Outcome
+-----------------------------------------------------------------------
+plain   |      2 |     1 |     1 |    0 |   4 |   2 | DOUBLE REFUND (2x LLM)
+durable |      1 |     1 |     0 |    0 |   2 |   1 | OK (0 wasted calls)
+unsafe  |      1 |     0 |     0 |    1 |   2 |   1 | STOPPED (unknown)</code></pre>
+<p>In <strong><code>plain</code></strong> mode, restarting from zero
+pays the customer twice (<code>Extra = 1</code>), pays for earlier model
+calls twice (<code>4</code> instead of <code>2</code>), and bothers the
+human twice. In <strong><code>durable</code></strong> mode (step journal
++ position-derived key <code>run-42:step-5</code>), finished calls are
+served from SQLite and the bank deduplicates the retried payment
+(<code>Extra = 0, Missing = 0</code>). In
+<strong><code>unsafe</code></strong> mode (bank ignores keys), recovery
+spots the payment row still marked <code>started</code>, flags
+<strong><code>outcome_unknown</code></strong>, and stops safely for
+reconciliation instead of blindly paying twice. Expect roughly 2–15 ms
+write overhead per step on local SQLite or 10–50 ms on a remote database
+<em>(illustrative; measure p50/p99 on your own store)</em> — tiny beside
+multi-second LLM calls or multi-day human waits.</p>
+<h3 id="23-eight-rules-for-this-week--and-common-anti-patterns">2.3
+Eight rules for this week — and common anti-patterns</h3>
+<p>Start with these <strong>eight rules</strong> (grouped design-review
+practices with sub-items sit in <strong>Appendix A</strong>):</p>
+<ol type="1">
+<li><strong>Make effects idempotent or keyed</strong>, and declare how
+safe each tool is to repeat (default: <code>unsafe</code>).</li>
+<li><strong>Never retry an unsafe tool silently</strong> — stop and ask,
+or report the outcome as unknown.</li>
+<li><strong>One owner of retries per boundary</strong> — turn off
+overlapping retries across framework, engine, and platform.</li>
+<li><strong>Keep large payloads out of engine history</strong> — store
+references instead.</li>
+<li><strong>Nest shutdown budgets</strong> — step finish time ≤ engine
+drain time &lt; platform grace period.</li>
+<li><strong>Put one <code>run_id</code> on every span, log, and pod
+label</strong> so you can join platform and agent events.</li>
+<li><strong>Kill a worker mid-step in a reference run</strong> and check
+an effects ledger before shipping.</li>
+<li><strong>Do not treat a response cache as durability</strong> — a
+cache saves tokens, not refunds.</li>
+</ol>
+<p>Avoid the matching <strong>anti-patterns</strong>: treating a
+response cache as durability, stacking two retrying layers, relying
+solely on content-derived idempotency keys, auto-retrying an unsafe
+tool, stuffing large prompts into engine history, assuming eviction or
+out-of-memory kills are graceful, or holding an idle worker process
+during a multi-day human wait.</p>
+<hr />
+<h3 id="24-production-readiness-checklist-ship-today">2.4 Production
+readiness checklist (ship today)</h3>
+<p>Before deploying a durable agent to production with today's
+ecosystem, verify every item below:</p>
+<ul class="task-list">
+<li><label><input type="checkbox" /><strong>Scope chosen
+deliberately:</strong> short, read-only runs skip durability; long,
+costly, human-waiting, or side-effecting runs are protected
+(§1.1).</label></li>
+<li><label><input type="checkbox" /><strong>Layer matched to deployment
+topology:</strong> local SQLite/JSONL journal for a single-host process;
+durable engine (e.g. Dapr Workflow, Temporal, Restate, DBOS) for
+multi-replica Kubernetes (§1.2).</label></li>
+<li><label><input type="checkbox" /><strong>Every tool
+classified:</strong> each tool is marked <em>pure</em>,
+<em>read-only</em>, <em>idempotent</em>, <em>keyed</em>,
+<em>reconcilable</em>, or <em>unsafe</em> (default:
+<code>unsafe</code>), and unsafe tools never retry silently (§1.3,
+Appendix A §1).</label></li>
+<li><label><input type="checkbox" /><strong>Position-derived keys &amp;
+handle capture:</strong> idempotency keys come from
+<code>(run_id, step_position)</code> rather than prompt text, and any
+remote task handle is recorded immediately (§5.1, Appendix A
+§1).</label></li>
+<li><label><input type="checkbox" /><strong>Glue code repeatable &amp;
+credentials excluded:</strong> no raw clocks/randomness/unsorted sets
+driving replay branches; zero API keys or secrets persisted in journals
+or checkpoints (§3.1, §3.4, Appendix A §3, §7).</label></li>
+<li><label><input type="checkbox" /><strong>Large payloads stored by
+reference:</strong> prompts, tool outputs, and conversation chunks live
+in an object store or database, not inline in engine history (§5.2,
+Appendix A §4).</label></li>
+<li><label><input type="checkbox" /><strong>Single retry owner &amp;
+nested shutdown budgets:</strong> overlapping retries across
+client/framework/engine are turned off, and
+<code>step finish ≤ engine drain &lt; platform grace period</code>
+(§2.3, Appendix A §2, §6).</label></li>
+<li><label><input type="checkbox" /><strong>End-to-end
+<code>run_id</code> telemetry:</strong> one <code>run_id</code> is
+attached to every span, log line, and pod label, with span links joining
+resumed segments (§5.3, Appendix A §7).</label></li>
+<li><label><input type="checkbox" /><strong>Crash-tested against an
+effects ledger:</strong> workers have been killed mid-step
+(<code>SIGKILL</code>) and during planned drains
+(<code>kubectl drain</code>), with verified
+<code>extra = 0, missing = 0</code> on the ledger (§2.2, Appendix
+C).</label></li>
+<li><label><input type="checkbox" /><strong>Honest profile
+documented:</strong> the team publishes its 6-dimension profile and
+explicitly states what is <em>not</em> covered (such as multi-agent team
+restore).</label></li>
+</ul>
+<hr />
+<h2 id="3-deep-dive-how-recovery-actually-works">3. Deep dive: how
+recovery actually works</h2>
+<h3 id="31-two-rules-every-durable-engine-relies-on">3.1 Two rules every
+durable engine relies on</h3>
+<p>When a worker process dies in the middle of an external call — a
+database write, a payment API call, or an email — the durable engine
+cannot know whether that call finished before the crash. Its only safe
+default for liveness is <strong>at-least-once execution</strong>: on
+recovery, it runs the unfinished step again.</p>
+<p>Repeating a step is harmless for read-only work such as looking up
+order 991, and harmless for <strong>idempotent</strong> operations where
+doing the action twice produces the same result as doing it once (for
+example, setting an order's status to <code>"refunded"</code>). It is
+dangerous for non-idempotent <strong>effects</strong> (actions that
+change the outside world, such as transferring 180 EUR): running the
+step twice refunds the customer twice. To achieve an <em>exactly-once
+effect</em> on top of at-least-once execution, the caller sends an
+<strong>idempotency key</strong> — a unique identifier for that specific
+step — and relies on the receiver to recognise and ignore any repeat
+carrying the same key. Exactly-once is therefore never given
+automatically by an engine; it is built from at-least-once execution
+plus a receiver that honours keys (or a recovery rule that stops and
+checks).</p>
+<p>Engines that recover by re-running your orchestration code also rely
+on a second rule: <strong>deterministic (repeatable) glue logic</strong>
+[S2, S12, S20]. Given the same recorded answers from earlier steps, the
+agent's own control code between calls must ask for the exact same next
+step in the same order. If the refund agent's code reads the system
+clock ("after 5 pm, email instead of refunding"), replaying the run the
+next morning will ask for a different step than the one recorded — a
+<strong>divergence</strong>. Because an LLM call is never deterministic,
+it must be treated as an external step whose answer is recorded once and
+served back from the record during replay rather than called again.</p>
+<h3
+id="32-checkpoint-journal-replay-response-cache--and-the-hybrid-approach">3.2
+Checkpoint, journal replay, response cache — and the hybrid
+approach</h3>
+<p>Three different mechanisms are routinely called "resume", even though
+they protect very different things. Choosing the wrong one is the most
+common mistake when adding durability to agents.</p>
+<p><strong>Checkpointing (saving state snapshots)</strong> writes a copy
+of the agent's working state (its conversation and local variables) at
+discrete points in the run. Its main strength is fast, constant-time
+restore: a new worker loads the latest snapshot and continues without
+re-executing earlier code. Its fatal weakness on its own is that a
+snapshot only records <em>where the agent was</em> at the last save — it
+cannot tell whether an in-flight payment call after that checkpoint
+actually succeeded. Saving full snapshots of a growing conversation on
+every step also causes storage to grow quadratically unless chunks are
+shared.</p>
+<p><strong>History (journal) replay</strong> appends one ordered record
+for every external boundary crossing (model call, tool call, human
+reply, timer) <em>before</em> the agent uses the result. On recovery, a
+new worker re-runs the agent's logic and serves every completed boundary
+from the journal, going live again only at the first step with no
+committed record. Its great strength is full visibility of external
+effects — including spotting a step marked <em>started</em> but never
+<em>committed</em> (an <strong>outcome unknown</strong> state) and
+detecting divergences if replay asks for different arguments. Its
+downside is replay latency: on a 5,000-step benchmark run, replaying the
+entire log from step 1 on every crash becomes slow, and it strictly
+requires deterministic glue code between calls.</p>
+<p><strong>Response caching</strong> stores model answers keyed by the
+prompt text so identical prompts can be served without paying the model
+provider again, even across different runs. It is effective for cutting
+token spend on deterministic or read-only batch runs, but it tracks
+neither run position nor side effects; a single changed word in a prompt
+causes a cache miss, and a cache can never prevent a double refund.</p>
+<p><strong>The hybrid approach (periodic checkpoints + tail journal
+replay)</strong> is what production systems converge on (the same
+write-ahead-log plus snapshot pattern used in databases and event
+sourcing [S39, S40]). Every external boundary is appended to the
+journal, while a state checkpoint is written every <em>k</em> steps (or
+at each turn boundary), and all large payloads (prompts, model answers,
+state chunks) are stored once by content hash and referenced by pointer.
+On recovery, the new worker loads the latest checkpoint and replays
+<strong>only the short tail of journal records after it</strong>. You
+get fast restore (bounded by <em>k</em>), full protection against
+duplicate effects, and linear storage growth — at the cost of
+maintaining both a checkpoint store and a journal, keeping glue logic
+deterministic between checkpoints, and tuning the interval <em>k</em>
+(frequent checkpoints reduce replay time but add write overhead).</p>
+<table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Pros</th>
+<th>Cons</th>
+<th>Prerequisites / constraints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Checkpoint only</strong></td>
+<td>Fast restore; simple mental model; no replay determinism needed</td>
+<td>Blind to in-flight effects after the last checkpoint; quadratic
+storage if full state is copied every step</td>
+<td>Serialisable working state</td>
+</tr>
+<tr>
+<td><strong>Journal replay only</strong></td>
+<td>Knows every external effect and spots <em>outcome unknown</em>;
+detects replay divergence</td>
+<td>Slow recovery on long runs (replays from step 1); storage grows with
+step count</td>
+<td>Deterministic glue logic; write-ahead journal availability</td>
+</tr>
+<tr>
+<td><strong>Response cache only</strong></td>
+<td>Reuses model answers across runs; cuts token spend on identical
+prompts</td>
+<td>No run position; no side-effect safety; prompt drift causes
+misses</td>
+<td>Identical prompts; read-only tolerance</td>
+</tr>
+<tr>
+<td><strong>Hybrid (checkpoint + tail replay)</strong></td>
+<td>Fast restore bounded by interval <em>k</em>; full effect safety;
+linear storage when payloads are shared by hash</td>
+<td>More moving parts; must tune checkpoint interval <em>k</em>; still
+needs deterministic glue logic in the tail</td>
+<td>Serialisable state + deterministic tail + content-addressed blob
+store + available journal</td>
+</tr>
+</tbody>
+</table>
+<p><strong>An explicit assumption about the journal.</strong> Both
+journal replay and the hybrid approach assume that the durable journal
+is <strong>highly available, low-latency enough to sit on the call path,
+and honest once it acknowledges a write</strong> (an acknowledged step
+record is not silently lost later). In practice, this assumption is
+never completely transparent: every boundary incurs one durable write
+before the result is used, and if the journal store is temporarily
+unreachable, the agent must pause progress rather than execute an
+unrecorded side effect (preserving safety at the cost of availability
+until the store recovers).</p>
+<p><img src="../figures/recovery-tradeoffs.png"
+alt="Analytical scaling trade-offs of hybrid recovery: storage growth vs run length and checkpoint interval tuning" /></p>
+<h3 id="33-two-halves-of-durability-record-vs-control">3.3 Two halves of
+durability: record vs control</h3>
+<p>A durable deployment separates four logical layers: the
+<strong>platform/runtime</strong> (which manages worker processes and
+holds no run history), <strong>durable control</strong> (an engine that
+coordinates ownership and wakes parked runs), the <strong>agent
+harness</strong> (which runs the loop), and the <strong>durable
+store</strong> (which persists records and payloads). In practice,
+durability splits into two separable halves:</p>
+<ul>
+<li>The <strong>record</strong> (a step recorder plus persistent
+storage) answers <em>what happened and where the run stopped</em>. On a
+personal laptop or a single server, the record alone is often enough: if
+the process dies, you restart it with the same <code>run_id</code> and
+it picks up where it left off.</li>
+<li>The <strong>control</strong> (a durable engine) answers <em>who owns
+the run right now and when it should wake up</em>. In a multi-replica
+Kubernetes cluster, control adds what a passive database cannot:
+<strong>single-owner leases</strong> (a time-limited lock paired with a
+growing <strong>fencing token</strong> so a paused old worker's late
+writes are refused), durable timers and external-event wake-ups (so a
+two-day human approval holds zero workers), and structured retries.</li>
+</ul>
+<p>These two halves do not have to come from the same product. Many
+teams use a workflow engine for control (timers, signals, leases) while
+keeping large prompts and conversation payloads in an object store or
+relational database by reference, avoiding engine history size limits
+(§5.2).</p>
+<h3 id="34-boundaries-primitives-and-what-a-run-leaves-behind">3.4
+Boundaries, primitives, and what a run leaves behind</h3>
+<p>An agent only interacts with the non-deterministic outside world at
+discrete <strong>boundaries</strong>: model calls, tool calls,
+peer-agent messages, human approvals, user inputs, and timers. Treating
+each boundary like an operating-system handle means durable execution
+only needs six small primitives — just as record-and-replay debuggers
+record system calls [S34]: <code>call</code> (request/response with a
+fingerprint digest), <code>wait</code> (park until an external signal
+arrives), <code>timer</code> (scheduled wake-up), deterministic
+<code>clock</code>/<code>random</code>/<code>new_id</code>,
+<code>spawn</code> (start a child run), and <code>send</code> (deliver
+an identified message to a peer agent).</p>
+<p>Across its lifetime, a run produces distinct classes of data with
+different owners: <strong>run control data</strong> (status, lease,
+timers — owned by the engine), <strong>step history</strong>
+(append-only boundary records — written by the recorder),
+<strong>working state checkpoints</strong> (conversation and local
+variables — written by the harness), <strong>immutable payloads</strong>
+(stored once by content hash and referenced by history, checkpoints, and
+caches), <strong>external memory</strong> (vector stores or user files —
+owned by their own systems), and <strong>telemetry</strong> (spans and
+logs carrying IDs only). One strict rule cuts across all of them:
+<strong>secrets and API credentials never enter the durable
+record</strong> — store a reference to the principal and re-acquire
+credentials on resume.</p>
+<hr />
+<h2
+id="4-deep-dive-where-to-attach-durability-and-how-to-reuse-engines">4.
+Deep dive: where to attach durability and how to reuse engines</h2>
+<h3
+id="41-mapping-workflow-engines-to-agents--and-what-cannot-be-reused-as-is">4.1
+Mapping workflow engines to agents — and what cannot be reused
+as-is</h3>
+<p>Ordinary workflow engines already provide almost every building block
+an agent needs: a model or tool call maps to an <em>activity</em>, a
+human approval or peer reply maps to an <em>external event/signal</em>,
+an approval deadline maps to a <em>durable timer</em>, the agent's
+trajectory maps to the <em>event history</em>, a sub-agent maps to a
+<em>child workflow</em>, and the agent's glue code between calls maps to
+<em>deterministic workflow code</em>.</p>
+<p>You can therefore reuse mature engines directly for timers, signals,
+backoff retries, child runs, and replay tooling (such as Temporal's
+replayer [S14] or Dapr's <code>workflow rerun</code> [S52]), along with
+standard Kubernetes grace periods and disruption budgets [S43]. Five
+workflow assumptions, however, <strong>cannot</strong> be reused as-is
+for agents:</p>
+<ol type="1">
+<li>Activity code is not repeatable (a model call returns different text
+if re-run).</li>
+<li>At-least-once retry is unsafe as a default for real-world tool
+effects (it can double-pay a refund).</li>
+<li>Request-content idempotency keys are fragile because a restored
+model may reword the request [S30] — keys must come from the step's
+<em>position</em> (<code>run_id</code> + step index).</li>
+<li>Pod health is not run health (a Kubernetes pod can be healthy while
+run 42 is stuck waiting on a missing approval).</li>
+<li>Standard telemetry does not tie pod restarts, engine retries, and
+agent traces together by <code>run_id</code> (§5.3).</li>
+</ol>
+<h3
+id="42-four-places-durability-can-attach--and-the-adoption-trade-off">4.2
+Four places durability can attach — and the adoption trade-off</h3>
+<p>If you already have an agent written in a framework or custom loop,
+there are four architectural places where you can attach recording and
+recovery. The outermost option requires no code changes but sees little;
+the deepest option sees every call but couples your code to one
+engine.</p>
+<p><img src="../figures/attachment-points.png"
+alt="Four attachment points for durable recording along the agent call path" /></p>
+<p>At the outermost layer (<strong>Way A — wrap the whole agent as one
+step</strong>), an engine executes the unmodified agent for one
+conversation turn and records the turn's output (as in the published
+Goose-on-Dapr demo [S44]). It works across any framework with zero code
+changes and survives crashes between turns, but a crash <em>inside</em>
+a turn — such as between paying a refund and sending the email — re-runs
+the entire turn and relies completely on tool-level idempotency
+keys.</p>
+<p>A deeper, portable option (<strong>Way B — hook the harness's own
+call points</strong>) places a recorder inside hooks or middleware that
+the harness exposes around model calls, tool calls, inputs, and waits
+(similar to how LangGraph hooks graph nodes via checkpointers [S21]).
+This reaches step-level protection without tying the agent to one
+workflow engine, provided the harness exposes those points.</p>
+<p>The deepest option today (<strong>Way C — let the engine own the
+loop</strong>) rewrites the agent loop as a native workflow in Temporal,
+Dapr Workflow, Restate, or DBOS, making every model and tool call an
+engine activity (as in Dapr Agents [S50]). This gives full step-level
+control and native durable waits, at the cost of coupling your agent
+loop to one engine's SDK.</p>
+<p>Finally, placing a <strong>proxy or gateway (Way D)</strong> in front
+of model and tool servers logs traffic in transit with zero agent
+changes, but a proxy cannot see user inputs or human waits, does not
+know which step of which run a call belongs to, and cannot resume a dead
+worker on its own.</p>
+<p>In practice, teams choose among three adoption routes with a clear
+trade-off: writing directly to an engine SDK (Way C) gives maximum
+control over keys and retries at the highest porting cost; adopting a
+ready-made wrapper or engine-backed framework (Way A or packaged Way C)
+takes only configuration but locks you into that integration's
+granularity; and enabling native framework persistence (Way B) takes the
+least effort while limiting you to whatever the framework chooses to
+record.</p>
+<hr />
+<h2 id="5-deep-dive-protocol-storage-and-observability-realities">5.
+Deep dive: protocol, storage, and observability realities</h2>
+<p>Before deploying any engine, three practical limitations in today's
+ecosystem shape how you wire an agent (full comparison matrices sit in
+<strong>Appendix B</strong>).</p>
+<h3 id="51-protocols-an-idempotency-key-is-a-hint-never-a-guarantee">5.1
+Protocols: an idempotency key is a hint, never a guarantee</h3>
+<p>If the payment reply is lost, can the agent safely resend the
+request? Across <strong>MCP</strong> (2026-07-28 revision) [S23],
+<strong>A2A 1.0</strong> [S24], synchronous LLM APIs, and the IETF
+<code>Idempotency-Key</code> HTTP draft [S25], <strong>no specification
+requires a receiver to treat a repeated request as the same
+request</strong>. MCP allows passing a custom key inside
+<code>_meta</code> (avoiding reserved prefixes), A2A provides a
+client-set <code>messageId</code> where duplicate detection is optional,
+and the HTTP draft uses "SHOULD" wording. Treat every wire key as a hint
+that you must verify against the receiver's actual behaviour — and when
+a callee returns a retrievable handle (such as an A2A task id or an
+OpenAI background response id), record that handle immediately so
+recovery can query status instead of repeating the call.</p>
+<h3
+id="52-engine-storage-limits-keep-large-payloads-out-of-engine-history">5.2
+Engine storage limits: keep large payloads out of engine history</h3>
+<p>Workflow engines were designed for compact control metadata, not
+multi-megabyte agent conversations. Dapr Workflow defaults to a
+<strong>4 MiB sidecar body limit</strong> for history plus new events
+[S3], and Temporal enforces a <strong>2 MB single-request payload
+limit</strong> and a <strong>50 MB / 51,200-event history cap</strong>
+[S12] (with External Storage in public preview [S13]). Moreover, engine
+history formats are internal and non-portable [S1, S8], and no surveyed
+engine deduplicates payloads by content hash (LangGraph's Postgres saver
+deduplicates blobs by channel version [S21]). The practical rule is the
+same across every engine: <strong>store large prompts, tool outputs, and
+conversation chunks in an object store or database by reference, and put
+only small pointers in the engine's history.</strong></p>
+<h3 id="53-observability-bridging-the-missing-run_id-today">5.3
+Observability: bridging the missing <code>run_id</code> today</h3>
+<p>After a crash, operators need to answer simple questions: <em>did run
+42 survive, how long did recovery take, and was the refund attempted
+twice?</em> Standard telemetry cannot answer them cleanly today [S10,
+S15, S16, S26, S27, S28]. OpenTelemetry's GenAI semantic conventions (in
+development) have no <code>run_id</code>, step, retry, or resume
+attributes; engine metrics are aggregate without per-run labels; and
+Kubernetes pod events share only a pod UID with application traces.
+Until standard conventions land, apply a simple workaround: <strong>put
+one <code>run_id</code> on every span, log line, and pod label, and
+connect resumed segments to the original trace with OpenTelemetry span
+links.</strong></p>
+<h3 id="54-worked-cncf-example-reusing-and-adapting-dapr">5.4 Worked
+CNCF example: reusing and adapting Dapr</h3>
+<p>To show concretely what you get out of the box when reusing an
+existing CNCF-graduated workflow engine — and what you still have to add
+in your own code — see the standalone companion walkthrough: <strong><a
+href="dapr-worked-example.html">dapr-worked-example.md</a></strong>. In
+short, Dapr Agents [S50] gives step-level model recording and
+worker-free durable waits [S2], while leaving tool idempotency keys,
+large-payload references, aligned sidecar/pod shutdown timeouts (5 s
+default vs Kubernetes's 30 s default [S43, S53]), and multi-agent team
+restore to your application.</p>
+<hr />
+<h2 id="6-certification-today-and-where-open-ecosystem-gaps-begin">6.
+Certification today and where open ecosystem gaps begin</h2>
+<h3 id="61-can-i-certify-my-agent-or-mas-as-durable-today">6.1 Can I
+certify my agent or MAS as durable today?</h3>
+<p>A system is never simply "durable" or "not durable" — it is described
+by <strong>six independent evaluation dimensions</strong>: <em>Recorded
+depth</em> (Nothing, Turn, or Step), <em>Effect safety</em>
+(Unprotected, Keyed, or Known), <em>Platform conditions</em> (Calm,
+Planned, or Unplanned), <em>Scope</em> (One agent or Team/MAS),
+<em>Waiting</em> (Holds a worker, Holds nothing, or Scales to zero), and
+<em>Evidence</em> (Untested, Tested, Comparable, or Proven). A system's
+stage on each dimension is its <strong>profile</strong> (see
+<strong>Appendix B</strong> for how surveyed systems compare).</p>
+<ul>
+<li><strong>Formal certification of a MAS: No.</strong> Structural
+ecosystem gaps block formal certification today: no agreed resume
+semantics across frameworks, no protocol-level idempotency in MCP or
+A2A, no CNCF Kubernetes AI conformance requirement for graceful drain
+and resume, no off-the-shelf consistent restore for a collaborating team
+with messages in flight, no neutral fault-injection and ledger kit, no
+standard durability measures, and no shared conformance scenarios or
+formal model.</li>
+<li><strong>Self-verifying a single-agent profile with the current
+landscape: Yes.</strong> Complete the checklist in §2.4, run black-box
+crash tests (<code>kill -9</code>, <code>kubectl drain</code>, Chaos
+Mesh, Litmus, or Toxiproxy) against an effects ledger checking
+<code>extra = 0, missing = 0</code>, and publish your honest 6-dimension
+profile stating explicitly what was tested and what is <em>not</em>
+claimed (such as <code>Scope: Team</code> or
+<code>Evidence: Comparable/Proven</code>).</li>
+</ul>
+<h3
+id="62-conclusion-what-works-today-and-where-open-ecosystem-gaps-begin">6.2
+Conclusion: what works today and where open ecosystem gaps begin</h3>
+<p>Everything in §1–§5 can be put into production today using existing
+open-source workflow engines, local step journals, position-derived
+idempotency keys, and an effects ledger.</p>
+<p>Guidance alone, however, cannot close the remaining structural gaps
+across the ecosystem: a common harness-to-engine interface to avoid N×M
+SDK integrations, a portable deduplicated journal format shared across
+recovery/caching/replay, agreed resume and <em>outcome unknown</em>
+semantics, protocol-level idempotency in <strong>MCP</strong> and
+<strong>A2A</strong>, aligned Kubernetes shutdown budgets, consistent
+recovery for <strong>multi-agent teams</strong>, and neutral
+fault-injection, metric, and telemetry standards. Closing those gaps is
+the focus of ongoing architecture, protocol, and evaluation work across
+the community.</p>
+<hr />
+<hr />
+<h2 id="appendix-a--seven-durable-execution-practice-groups">Appendix A
+· Seven durable-execution practice groups</h2>
+<p>Rather than 34 flat rules to memorise, operational practices fall
+into <strong>seven cohesive groups</strong> (each with concrete
+sub-items and the refund-agent risk it prevents). Group 7 also notes two
+adjacent security/privacy hygiene rules that become necessary as soon as
+prompts and histories are persisted.</p>
+<h3 id="1-side-effect-safety">1. Side-effect safety</h3>
+<p><em>Without this: a retried payment call pays 180 EUR twice, or a
+restored model rewords the request and defeats content-based
+deduplication.</em></p>
+<ul>
+<li><strong>Classify every tool</strong> (<em>pure, read-only,
+idempotent, keyed, reconcilable, or unsafe</em>) and <strong>default
+undeclared tools to <code>unsafe</code></strong> (a false
+<code>unsafe</code> costs one human check; a false <code>safe</code>
+costs a double payment).</li>
+<li><strong>Make effects idempotent or keyed</strong> using a
+<strong>position-derived key</strong> (<code>run_id</code> + step
+index), not request text [S2, S30].</li>
+<li><strong>Never retry an unsafe tool silently</strong> after a crash:
+mark it <em>outcome unknown</em> and stop to reconcile or ask a
+human.</li>
+<li><strong>Record retrievable handles immediately</strong> (such as an
+A2A task id or background response id [S23, S24]) so recovery queries
+status instead of repeating the call, and <strong>verify outcomes
+against an external effects ledger</strong>.</li>
+</ul>
+<h3 id="2-single-owner-retries-and-crash-loop-bounds">2. Single-owner
+retries and crash-loop bounds</h3>
+<p><em>Without this: 3 framework retries × 3 engine retries = 9 payment
+attempts, or a crashing step loops all night.</em></p>
+<ul>
+<li><strong>Assign one retry owner per boundary</strong> and disable
+overlapping retries across HTTP clients, frameworks, engines, and
+platforms.</li>
+<li><strong>Record only the final outcome</strong> of a step after
+retries complete; never commit a transient timeout as a permanent
+failure.</li>
+<li><strong>Bound crash loops</strong> so a step that fails <em>N</em>
+restarts without progress fails visibly rather than cycling
+indefinitely.</li>
+</ul>
+<h3 id="3-repeatable-deterministic-glue-logic">3. Repeatable
+(deterministic) glue logic</h3>
+<p><em>Without this: replay after a restart iterates tools in a
+different order or reads a new clock, diverging from the recorded
+history.</em></p>
+<ul>
+<li><strong>Use deterministic sources</strong> for timestamps,
+randomness, and generated IDs inside orchestration logic [S2].</li>
+<li><strong>Canonicalise unordered data</strong> (sort sets/dictionaries
+and order parallel tool results by stable tool-call ID, not completion
+time).</li>
+<li><strong>Record non-replayable decisions</strong> (policy lookups,
+judge models, changing retrievers) as explicit steps, and <strong>test
+repeatability</strong> by replaying recorded runs across different
+processes, hash seeds, and shifted clocks.</li>
+</ul>
+<h3 id="4-state-and-payload-management">4. State and payload
+management</h3>
+<p><em>Without this: an attached invoice exceeds the engine's 4 MiB / 2
+MB limit, or the same large model answer is stored three times.</em></p>
+<ul>
+<li><strong>Store large payloads by reference</strong> outside engine
+history (in an object store or database) [S3, S13, S20], and
+<strong>store each payload once</strong> by content hash so history,
+checkpoints, and caches share pointers.</li>
+<li><strong>Save conversation and agent state explicitly</strong>
+(engines do not persist harness memory automatically [S1]),
+checkpointing after expensive local compute.</li>
+<li><strong>Do not treat engine history as your only portable
+record</strong>, since internal layouts are bounded and non-portable
+[S1, S8].</li>
+</ul>
+<h3 id="5-worker-free-waits-and-human-approvals">5. Worker-free waits
+and human approvals</h3>
+<p><em>Without this: an idle worker sits blocked for two days per
+refund, or a double-clicked approval applies twice.</em></p>
+<ul>
+<li><strong>Park waits with durable signals and timers</strong>, never
+by blocking an active worker process [S2].</li>
+<li><strong>Give every external input an ID</strong> to ignore duplicate
+deliveries and reject mismatched payloads for the same ID.</li>
+<li><strong>Bind approvals to the exact step</strong> (recording who
+approved, never auto-approving in production) and <strong>set explicit
+wait timeouts</strong> with a defined escalation or rejection path.</li>
+</ul>
+<h3 id="6-platform-and-version-coordination">6. Platform and version
+coordination</h3>
+<p><em>Without this: Kubernetes kills the pod at 30 s while the engine
+still drains, or a newly deployed prompt breaks parked runs.</em></p>
+<ul>
+<li><strong>Nest shutdown budgets</strong> so
+<code>step finish ≤ engine drain &lt; platform grace period</code>
+(checking Kubernetes <code>terminationGracePeriodSeconds</code> against
+sidecar defaults [S43, S53]) and <strong>handle
+<code>SIGTERM</code></strong> cleanly.</li>
+<li><strong>Use PodDisruptionBudgets</strong> for voluntary drains while
+never assuming evictions or OOM kills are graceful [S43], and
+<strong>avoid blind scale-in</strong> while runs are active.</li>
+<li><strong>Pin in-flight runs to their starting code/prompt/model
+version</strong> (or use engine versioning markers [S2]) so parked runs
+do not replay against changed logic.</li>
+</ul>
+<h3 id="7-verification-telemetry-and-adjacent-data-hygiene">7.
+Verification, telemetry, and adjacent data hygiene</h3>
+<p><em>Without this: the first double refund is discovered by a
+customer, pod restarts cannot be joined to run 42, or API keys leak into
+backups.</em></p>
+<ul>
+<li><strong>Inject faults before shipping:</strong> kill workers
+mid-step and during waits/drains/scale-in against an effects ledger, and
+measure survival, recovery latency, wasted spend, and write
+overhead.</li>
+<li><strong>Propagate one <code>run_id</code></strong> across every
+span, log, and pod label, joining resumed segments with OpenTelemetry
+span links [S28], and count restarts per run rather than only per
+container.</li>
+<li><strong>Adjacent security/privacy hygiene for persisted
+journals:</strong> never store credentials in records (store a principal
+reference and re-acquire tokens on resume), and apply encryption and
+retention policies to stored prompts and answers [S13].</li>
+</ul>
+<hr />
+<h2
+id="appendix-b--technical-reference-tables-protocols-storage-observability-profiles">Appendix
+B · Technical reference tables (protocols, storage, observability,
+profiles)</h2>
+<h3 id="b1-protocols-client-keys-repeat-safety-and-in-flight-reads">B.1
+Protocols: client keys, repeat safety, and in-flight reads</h3>
+<table>
+<thead>
+<tr>
+<th>Protocol</th>
+<th>A client key</th>
+<th>Repeat safe by the spec</th>
+<th>Re-read an in-flight result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCP (2026-07-28) [S23]</td>
+<td>no field; custom key allowed in <code>_meta</code> (reserved
+prefixes excluded)</td>
+<td>no idempotency or deduplication text found</td>
+<td>tasks existed in 2025-11-25; removed from 2026-07-28 core path;
+stream resumption removed</td>
+</tr>
+<tr>
+<td>A2A 1.0 [S24]</td>
+<td><code>messageId</code>, client-set</td>
+<td>send "MAY be idempotent"; duplicate detection optional</td>
+<td>yes once a task exists</td>
+</tr>
+<tr>
+<td>OpenAI / Anthropic / Gemini</td>
+<td>none documented for synchronous requests</td>
+<td>unverified</td>
+<td>background Responses / batch APIs by id; synchronous: no</td>
+</tr>
+<tr>
+<td>HTTP <code>Idempotency-Key</code> (IETF draft -08) [S25]</td>
+<td>yes</td>
+<td>servers SHOULD return first outcome, 409 in flight, 422 on payload
+mismatch</td>
+<td>not its purpose</td>
+</tr>
+</tbody>
+</table>
+<h3 id="b2-storage-limits-and-concurrency-primitives">B.2 Storage limits
+and concurrency primitives</h3>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Where history lives</th>
+<th>Large payloads</th>
+<th>Concurrency primitive</th>
+<th>App blobs in same store</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dapr workflow [S1, S3–S8]</td>
+<td>actor state store (internal layout)</td>
+<td>4 MiB default sidecar body limit; references recommended</td>
+<td>ETag &amp; transactions (store-dependent)</td>
+<td>yes (state API)</td>
+</tr>
+<tr>
+<td>Temporal [S11–S13]</td>
+<td>Cassandra, PostgreSQL, MySQL</td>
+<td>2 MB single request; 50 MB / 51,200 events history; External Storage
+preview</td>
+<td>none offered to app</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Restate [S17]</td>
+<td>replicated log + embedded store</td>
+<td>no mechanism found</td>
+<td>none offered to app</td>
+<td>unverified</td>
+</tr>
+<tr>
+<td>DBOS [S19, S20]</td>
+<td>Postgres tables</td>
+<td>text columns; object store + reference recommended</td>
+<td>Postgres transactions (internal)</td>
+<td>yes (same Postgres)</td>
+</tr>
+<tr>
+<td>LangGraph (Postgres) [S21]</td>
+<td>checkpoints, writes, blobs tables</td>
+<td>blobs deduplicated per (channel, version)</td>
+<td>upsert; no ETag, no lease</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<h3 id="b3-standard-observability-gaps-after-an-interruption">B.3
+Standard observability gaps after an interruption</h3>
+<table>
+<thead>
+<tr>
+<th>Question after an interruption</th>
+<th>Answerable with standard telemetry?</th>
+<th>What is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Did the run survive?</td>
+<td>partly</td>
+<td>pod restarts visible; engine counters aggregate; no
+<code>run_id</code> on pod telemetry</td>
+</tr>
+<tr>
+<td>How long to recover?</td>
+<td>partly</td>
+<td>pod restart gap and engine latency exist per type/queue, not per
+run</td>
+</tr>
+<tr>
+<td>Resumed in the right place?</td>
+<td>no</td>
+<td>OpenTelemetry GenAI conventions have no resume, checkpoint, step, or
+replay attribute [S26]</td>
+</tr>
+<tr>
+<td>Was an effect repeated?</td>
+<td>partly</td>
+<td>no standard attempt or idempotency attribute; model spans fold
+retries</td>
+</tr>
+<tr>
+<td>Join pod events, engine metrics, and agent traces?</td>
+<td>no / partly</td>
+<td>pod UID is the only pod-to-trace join key; Dapr gives activity code
+no trace context; workflow metrics carry no <code>run_id</code> [S10,
+S15, S16, S27]</td>
+</tr>
+</tbody>
+</table>
+<h3 id="b4-surveyed-system-profiles-from-documentation">B.4 Surveyed
+system profiles (from documentation)</h3>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Depth</th>
+<th>Effects</th>
+<th>Conditions</th>
+<th>Scope</th>
+<th>Waiting</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Goose on Dapr (demo) [S44]</td>
+<td>Turn</td>
+<td>Unprotected (app safeguards needed)</td>
+<td>not shown</td>
+<td>not shown</td>
+<td>not shown</td>
+<td>not shown</td>
+</tr>
+<tr>
+<td>kagent [S47]</td>
+<td>below Turn (snapshot revert; no auto-retry)</td>
+<td>not examined</td>
+<td>not examined</td>
+<td>not examined</td>
+<td>not examined</td>
+<td>not examined</td>
+</tr>
+<tr>
+<td>LangGraph [S21, S29, S51]</td>
+<td>between Turn &amp; Step (node-start resume)</td>
+<td>Unprotected (idempotent effects advised)</td>
+<td>not examined</td>
+<td>not examined</td>
+<td>not examined</td>
+<td>third-party study reports violations</td>
+</tr>
+<tr>
+<td>Dapr Workflow &amp; Agents [S1, S2, S50]</td>
+<td>Step (activities)</td>
+<td>Unprotected (at-least-once)</td>
+<td>not documented</td>
+<td>One agent</td>
+<td>Holds nothing</td>
+<td>no formal model found</td>
+</tr>
+<tr>
+<td>Temporal, Restate, DBOS [S12, S18, S20]</td>
+<td>Step</td>
+<td>Unprotected (at-least-once)</td>
+<td>not examined</td>
+<td>not examined</td>
+<td>not examined</td>
+<td>not examined</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="appendix-c--measures-you-can-compute-today">Appendix C ·
+Measures you can compute today</h2>
+<p>These can be computed from an effects ledger, engine records,
+platform events, and telemetry. Their names are candidate
+definitions.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Definition</th>
+<th>Standard signal today</th>
+<th>Refund example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run survival</td>
+<td>runs in flight at an interruption that complete correctly / runs in
+flight</td>
+<td>no</td>
+<td>of 100 runs in flight at a drain, how many end with one refund and
+one email</td>
+</tr>
+<tr>
+<td>Time to safe state</td>
+<td>time from interruption to resumed progress (p50, p99)</td>
+<td>partly</td>
+<td>crash to "payment step resumed"</td>
+</tr>
+<tr>
+<td>Checkpoint completeness</td>
+<td>state fields equal after restore / state fields</td>
+<td>no</td>
+<td>is the pending approval still there after restore?</td>
+</tr>
+<tr>
+<td>Re-executed step ratio</td>
+<td>steps executed again after resume / steps completed before</td>
+<td>no</td>
+<td>earlier model calls paid again</td>
+</tr>
+<tr>
+<td>Duplicate and lost effects</td>
+<td>compare expected vs observed counts per logical effect identity
+within a fixed run and observation window; report <strong>extra</strong>
+(<code>sum(max(observed[k] - expected[k], 0))</code>) and
+<strong>missing</strong>
+(<code>sum(max(expected[k] - observed[k], 0))</code>) separately so
+duplicates and losses cannot cancel out (for example, expected
+<code>{A, B}</code> vs observed <code>{A, A}</code> is 1 extra and 1
+missing, not 0); incomplete evidence stays unresolved rather than
+zero</td>
+<td>no</td>
+<td>extra refunds paid and approved refunds never paid, counted per
+refund id</td>
+</tr>
+<tr>
+<td>Wasted spend</td>
+<td>cost paid for steps already recorded or lost / total</td>
+<td>partly</td>
+<td>model spend paid twice</td>
+</tr>
+<tr>
+<td>Unknown-outcome rate</td>
+<td>steps found unknown / crashes</td>
+<td>no</td>
+<td>crashes that hit during a payment</td>
+</tr>
+<tr>
+<td>Divergence rate</td>
+<td>divergences per 1,000 resumes</td>
+<td>no</td>
+<td>replays that asked for a different amount</td>
+</tr>
+<tr>
+<td>Durability overhead</td>
+<td>added latency and bytes per step</td>
+<td>partly</td>
+<td>cost of durable writes per run</td>
+</tr>
+<tr>
+<td>Storage amplification</td>
+<td>bytes stored / unique bytes</td>
+<td>no</td>
+<td>the same answer stored in cache, history, and checkpoint</td>
+</tr>
+<tr>
+<td>Crash-loop containment</td>
+<td>steps ended by the restart limit</td>
+<td>no</td>
+<td>payment steps failed after N restarts</td>
+</tr>
+<tr>
+<td>Drain success</td>
+<td>steps finished or handed over within the grace period / pods stopped
+with a step in flight</td>
+<td>partly</td>
+<td>payments finished before the pod stopped</td>
+</tr>
+<tr>
+<td>Wait cost</td>
+<td>worker-seconds consumed while a run waits</td>
+<td>partly</td>
+<td>worker time during the two-day approval wait</td>
+</tr>
+<tr>
+<td>Trace join coverage</td>
+<td>resumed segments linked to their run's trace / resumed segments</td>
+<td>no</td>
+<td>the resumed refund linked to the original trace</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="appendix-d--glossary">Appendix D · Glossary</h2>
+<p>Every term is defined inline on first use; this table collects them
+for quick lookup.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Plain-English meaning</th>
+<th>Refund-agent example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Run</strong></td>
+<td>One execution from request to outcome, with an id that outlives any
+worker process</td>
+<td>Run 42: one customer's refund</td>
+</tr>
+<tr>
+<td><strong>Worker</strong></td>
+<td>The process currently driving a run</td>
+<td>The pod or script handling run 42</td>
+</tr>
+<tr>
+<td><strong>Step</strong></td>
+<td>One external interaction (model, tool, human, peer); engines often
+say <em>activity</em></td>
+<td>Calling the payment API</td>
+</tr>
+<tr>
+<td><strong>Turn</strong></td>
+<td>One user input and the agent's work until it replies or waits</td>
+<td>From the request until "waiting for approval"</td>
+</tr>
+<tr>
+<td><strong>Effect</strong></td>
+<td>A real-world change a tool makes outside the agent</td>
+<td>Moving 180 EUR; sending an email</td>
+</tr>
+<tr>
+<td><strong>Idempotency key</strong></td>
+<td>A unique request identifier that lets a receiver ignore repeats</td>
+<td><code>run-42:step-5</code> sent with the payment call</td>
+</tr>
+<tr>
+<td><strong>Outcome unknown</strong></td>
+<td>A step found <em>started</em> but not <em>committed</em> after a
+crash: it may or may not have happened</td>
+<td>Bank moved money, then the worker died before hearing back</td>
+</tr>
+<tr>
+<td><strong>Effects ledger</strong></td>
+<td>A count of what really happened in the system of record</td>
+<td>Refunds actually recorded by the payment system</td>
+</tr>
+<tr>
+<td><strong>Divergence</strong></td>
+<td>Replay asking for a different step or arguments than what the
+journal recorded</td>
+<td>Replay asks to refund 200 EUR where the record says 180 EUR</td>
+</tr>
+<tr>
+<td><strong>Lease &amp; fencing token</strong></td>
+<td>A time-limited worker ownership lock plus an increasing number that
+rejects stale writes</td>
+<td>Paused worker A wakes up and cannot record a second refund</td>
+</tr>
+<tr>
+<td><strong>Signal</strong></td>
+<td>An external input arriving while a run is parked</td>
+<td>The manager's approval click</td>
+</tr>
+<tr>
+<td><strong>Compensation</strong></td>
+<td>Undoing earlier finished steps when a later step fails
+permanently</td>
+<td>Reversing a payment if downstream fulfilment fails permanently</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="sources">Sources</h2>
+<p>Product documentation and specifications cited as
+<code>[S1]</code>–<code>[S56]</code> across this playbook and the
+companion <a href="dapr-worked-example.html">Dapr worked example</a>.
+Research papers and formal specifications are maintained separately in
+<a
+href="../durable-execution-references.html">durable-execution-references.md</a>.</p>
+<ul>
+<li>S1 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-architecture/">workflow
+architecture</a></li>
+<li>S2 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-features-concepts/">workflow
+features and concepts</a></li>
+<li>S3 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-payload-size/">workflow
+payload size</a></li>
+<li>S4 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/state-management/state-management-overview/">state
+management overview</a></li>
+<li>S5 Dapr, <a
+href="https://docs.dapr.io/reference/components-reference/supported-state-stores/">supported
+state stores</a></li>
+<li>S6 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-share-state/">share
+state</a></li>
+<li>S7 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-state-query-api/">state
+query API</a> (alpha)</li>
+<li>S8 Dapr, <a
+href="https://docs.dapr.io/contributing/protocol-reference/workflow-protocol/workflow-protocol-state-and-history/">workflow
+protocol: state and history</a></li>
+<li>S10 Dapr, <a
+href="https://docs.dapr.io/operations/observability/metrics/metrics-overview/">metrics
+overview</a></li>
+<li>S11 Temporal, <a
+href="https://docs.temporal.io/temporal-service/persistence">persistence</a></li>
+<li>S12 Temporal, <a href="https://docs.temporal.io/cloud/limits">Cloud
+limits</a>, <a
+href="https://docs.temporal.io/workflow-execution/limits">workflow
+execution limits</a> and <a
+href="https://docs.temporal.io/activity-definition">activities</a></li>
+<li>S13 Temporal, <a
+href="https://docs.temporal.io/external-storage">External Storage</a>
+(public preview)</li>
+<li>S14 Temporal, <a
+href="https://docs.temporal.io/develop/python/testing-suite#replay">replay
+in the testing suite</a></li>
+<li>S15 Temporal, <a
+href="https://docs.temporal.io/develop/python/observability">observability
+(Python)</a> and <a
+href="https://docs.temporal.io/develop/typescript/observability">(TypeScript)</a></li>
+<li>S16 Temporal, <a
+href="https://docs.temporal.io/references/sdk-metrics">SDK metrics</a>
+and <a
+href="https://docs.temporal.io/references/cluster-metrics">cluster
+metrics</a></li>
+<li>S17 Restate, <a
+href="https://docs.restate.dev/references/architecture">architecture</a></li>
+<li>S18 Restate, <a
+href="https://docs.restate.dev/concepts/durable_execution">durable
+execution</a></li>
+<li>S19 DBOS, <a
+href="https://raw.githubusercontent.com/dbos-inc/dbos-transact-py/main/dbos/_schemas/system_database.py">system
+database schema</a></li>
+<li>S20 DBOS, <a
+href="https://docs.dbos.dev/architecture">architecture</a></li>
+<li>S21 LangGraph, <a
+href="https://docs.langchain.com/oss/python/langgraph/checkpointers">checkpointers</a>
+and Postgres saver source (<code>libs/checkpoint-postgres</code>)</li>
+<li>S22 LangGraph, <a
+href="https://docs.langchain.com/oss/python/langgraph/use-time-travel">time
+travel</a></li>
+<li>S23 Model Context Protocol, <a
+href="https://modelcontextprotocol.io/specification/2026-07-28/basic/index">specification
+2026-07-28</a> and <a
+href="https://modelcontextprotocol.io/specification/latest/basic/utilities/tasks">tasks</a></li>
+<li>S24 A2A, <a
+href="https://a2a-protocol.org/latest/specification/">specification
+1.0</a></li>
+<li>S25 IETF, <a
+href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">Idempotency-Key
+header, draft -08</a></li>
+<li>S26 OpenTelemetry, <a
+href="https://github.com/open-telemetry/semantic-conventions-genai">generative
+AI semantic conventions</a></li>
+<li>S27 OpenTelemetry, <a
+href="https://opentelemetry.io/docs/specs/semconv/resource/k8s/">Kubernetes
+resource attributes</a>, <a
+href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/k8seventsreceiver">k8seventsreceiver</a></li>
+<li>S28 OpenTelemetry, <a
+href="https://opentelemetry.io/docs/concepts/signals/traces/">traces:
+links</a> and <a
+href="https://opentelemetry.io/docs/specs/otel/trace/api/">trace
+API</a></li>
+<li>S29 S. Khan, <a href="https://arxiv.org/abs/2608.03836">Resume Means
+Resume</a>, arXiv preprint, Aug 2026</li>
+<li>S30 <a href="https://arxiv.org/abs/2603.20625">ACRFence</a>, arXiv
+preprint, 2026</li>
+<li>S34 O'Callahan et al., <a
+href="https://www.usenix.org/conference/atc17/technical-sessions/presentation/ocallahan">Engineering
+Record and Replay for Deployability</a>, USENIX ATC 2017</li>
+<li>S39 Mohan et al., ARIES, ACM TODS 17(1), 1992; Redis, <a
+href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/">persistence</a></li>
+<li>S40 Microsoft, <a
+href="https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing">Event
+Sourcing pattern</a></li>
+<li>S43 Kubernetes, <a
+href="https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/">pod
+termination</a>, <a
+href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/">pod
+lifecycle</a>, <a
+href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">disruptions</a>,
+<a
+href="https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/">node-pressure
+eviction</a>; KEDA, <a
+href="https://keda.sh/docs/2.21/concepts/scaling-deployments/">scaling
+deployments</a></li>
+<li>S44 AAIF, <a
+href="https://aaif.io/blog/introducing-dapr-durable-execution-for-goose">Introducing
+Dapr durable execution for Goose</a></li>
+<li>S45 Pydantic AI, <a
+href="https://pydantic.dev/docs/ai/integrations/durable_execution/overview/">durable
+execution overview</a></li>
+<li>S46 Argo Workflows, <a
+href="https://argo-workflows.readthedocs.io/en/latest/retries/">retries</a></li>
+<li>S47 kagent, <a
+href="https://github.com/kagent-dev/kagent/blob/main/docs/architecture/runtime-and-lifecycle.md">runtime
+and lifecycle</a> and <a
+href="https://github.com/kagent-dev/kagent/blob/main/docs/architecture/persistence-checkpoints-and-forks.md">persistence
+and checkpoints</a></li>
+<li>S48 CNCF, <a
+href="https://www.cncf.io/blog/2026/03/23/cloud-native-agentic-standards/">Cloud
+native agentic standards</a></li>
+<li>S49 <a href="https://github.com/cncf/k8s-ai-conformance">Certified
+Kubernetes AI Conformance</a></li>
+<li>S50 Dapr Agents, <a
+href="https://github.com/dapr/dapr-agents/blob/main/dapr_agents/agents/durable.py">durable
+agent source</a></li>
+<li>S51 LangGraph, <a
+href="https://docs.langchain.com/oss/python/langgraph/interrupts">interrupts</a></li>
+<li>S52 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/howto-manage-workflow/">manage
+workflows</a></li>
+<li>S53 Dapr, <a
+href="https://docs.dapr.io/reference/arguments-annotations-overview/">arguments
+and annotations overview</a></li>
+<li>S54 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/pubsub/pubsub-overview/">publish
+and subscribe overview</a></li>
+<li>S55 Dapr, <a
+href="https://docs.dapr.io/concepts/building-blocks-concept/">building
+blocks</a></li>
+<li>S56 Dapr, <a
+href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-patterns/">workflow
+patterns</a></li>
+</ul>
+</body>
+</html>
