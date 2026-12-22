@@ -87,6 +87,7 @@ Human approval needs its own measurement. When reviewers approve nearly everythi
 
 - **REQ-16. For each objective and window, a report states** the target, eligible events, confirmed misses, unresolved outcomes, budget status and budget remaining, the baseline, and burn above baseline split by origin, including the unattributed share.
 - **REQ-17. Incidents report time-to-detect and time-to-contain** using the D1 terms.
+- **REQ-18. Nonterminal runs are reported beside the objective.** For each window, a report states the count and age of nonterminal runs, split between runs waiting on an approval within its declared time and runs that are overdue or stalled, and how runs carried over from earlier windows were reconciled. A completion or timeliness objective can be declared separately for the profile.
 
 A large unattributed share is itself a finding. It says the telemetry cannot yet support attribution.
 
@@ -108,6 +109,7 @@ In line with the charter's Definition of Done, the section would ship with tool-
 | TEST-6. Most runs are parked waiting for approval | Parked runs are excluded from eligible events until they resolve |
 | TEST-7. Evidence is insufficient | Misses are reported as unattributed |
 | TEST-8. An evaluator fails for part of a window, and the unresolved outcomes could change the result | Status is not determinable until the outcomes are recovered. Confirmed grades do not change |
+| TEST-9. Of 100 runs started, 10 reach a terminal pass and 90 are overdue | The quality objective reports on the 10 eligible events. The 90 overdue runs are reported beside it, and the quality rate alone is not read as overall reliability |
 
 TEST-8 uses three windows of three eligible, equally weighted runs, with an objective that allows at most one miss. A question mark is an outcome the evaluator has not resolved. The cases come from roli-lpci in issue #25.
 
@@ -117,7 +119,7 @@ TEST-8 uses three windows of three eligible, equally weighted runs, with an obje
 | Miss, pass, ? | 1 or 2 | Not determinable |
 | Miss, miss, ? | 2 or 3 | Missed |
 
-When the unresolved outcome in the second window is recovered, the test checks four things. The eligible population and the denominator stay fixed. The retained answer is graded with the original criteria. Confirmed grades do not change. The status updates without any change to the agent's response.
+When the unresolved outcome in the second window is recovered, the test checks five things. The eligible population and the denominator stay fixed. The retained answer is graded with the original criteria. Confirmed grades do not change. The status updates without any change to the agent's response. The recovery is recorded as a new evaluation, and the earlier unresolved state stays in the record.
 
 ## 11. Open questions for the WG
 
@@ -138,6 +140,6 @@ When the unresolved outcome in the second window is recovered, the test checks f
 
 *Related work:* error budgets come from site reliability engineering practice (see the [SRE books](https://sre.google/books)). A longer write-up of the motivation is at https://adorahack.com/the-agent-burn-ledger
 
-*Thanks* to gouda11-11 and roli-lpci, whose comments in issue #25 shaped the baseline, origin and unresolved-outcome parts of this draft.
+*Thanks* to gouda11-11 and roli-lpci, whose comments in issue #25 shaped the baseline, origin and unresolved-outcome parts of this draft, and to greggbutlerac-debug for the nonterminal-run case.
 
 *Declared interest:* none commercial. This comes from running AI systems in production.
