@@ -49,17 +49,11 @@ title_of() { # first H1 of a Markdown file
   local t; t="$(grep -m1 '^# ' "$1" || true)"; echo "${t#\# }"
 }
 
-banner() { # work-in-progress banner
-  local b="<strong>Work in progress.</strong> Nightly build of ${BUILD_DATE}, not reviewed or released."
-  [[ -z "$SITE_LABEL" ]] || b="$b $SITE_LABEL."
-  printf '<div class="wip">%s</div>' "$b"
-}
-
-# nav_file <nav-html> <depth>: write the nav and banner to a temp file
+# nav_file <nav-html> <depth>: write the nav to a temp file
 nav_file() {
   local nav="$1" depth="$2" up="" f; f="$(mktemp)"
   for ((i = 0; i < depth; i++)); do up="../$up"; done
-  printf '%s\n<div class="nav">%s</div>\n' "$(banner)" "${nav//@UP@/$up}" > "$f"
+  printf '<div class="nav">%s</div>\n' "${nav//@UP@/$up}" > "$f"
   echo "$f"
 }
 
@@ -100,7 +94,7 @@ for entry in "${DELIVERABLES[@]}"; do
   CARDS=()
   while IFS= read -r f; do CARDS+=("$f"); done < <(cd "$SRC" && ls cards/Q-*.md 2>/dev/null | sort)
   STUDIES=()
-  while IFS= read -r f; do STUDIES+=("$f"); done < <(cd "$SRC" && ls studies/*.md 2>/dev/null | sort)
+  while IFS= read -r f; do STUDIES+=("$f"); done < <(cd "$SRC" && find studies -name '*.md' 2>/dev/null | sort)
 
   # Section and card pages (same layout as the sources, so relative links work).
   for f in "${SECTIONS[@]}"; do
@@ -111,10 +105,16 @@ for entry in "${DELIVERABLES[@]}"; do
     html_page "$SRC/$f" "$D/${f%.md}.html" "$(title_of "$SRC/$f")" 3 "$NAV"
   done
 
-  # Study pages (guide, references, drafts) and their index.
+  # Study pages (guide, references, drafts, including nested G<n>-* folders) and their index.
   for f in ${STUDIES[@]+"${STUDIES[@]}"}; do
-    html_page "$SRC/$f" "$D/${f%.md}.html" "$(title_of "$SRC/$f")" 3 "$NAV"
+    slashes="${f//[^\/]/}"
+    depth=$((2 + ${#slashes}))
+    html_page "$SRC/$f" "$D/${f%.md}.html" "$(title_of "$SRC/$f")" "$depth" "$NAV"
   done
+  if [[ -d "$SRC/studies/figures" ]]; then
+    mkdir -p "$D/studies/figures"
+    cp "$SRC"/studies/figures/*.png "$D/studies/figures/"
+  fi
   if ((${#STUDIES[@]})); then
     SI="$(mktemp)"
     { echo "# Studies"; echo

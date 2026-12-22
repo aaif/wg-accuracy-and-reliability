@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="340" viewBox="0 0 920 340">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #111827; }
+      .sub { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #4B5563; }
+      .turn-lbl { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.5px; font-weight: 600; fill: #4B5563; }
+      .step-id { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.5px; font-weight: 700; fill: #1D4ED8; }
+      .step-title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 700; fill: #111827; }
+      .step-sub { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; fill: #4B5563; }
+      .row-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; font-weight: 700; fill: #111827; }
+      .row-sub { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9px; fill: #6B7280; }
+      .cell { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; fill: #374151; }
+      .cell-warn { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; font-weight: 700; fill: #111827; }
+      .cell-ok { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; font-weight: 600; fill: #1D4ED8; }
+      .crash-lbl { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.5px; font-weight: 700; fill: #111827; }
+      .step-box { fill: #FFFFFF; stroke: #1F2937; stroke-width: 1.2; }
+      .step-eff { fill: #F8FAFC; stroke: #1D4ED8; stroke-width: 1.3; }
+      .arr { fill: none; stroke: #1F2937; stroke-width: 1.2; }
+      .bracket { fill: none; stroke: #9CA3AF; stroke-width: 1; }
+      .crash-line { stroke: #6B7280; stroke-width: 1; stroke-dasharray: 3 2.5; }
+      .grid-line { stroke: #E5E7EB; stroke-width: 1; }
+      .hdr-line { stroke: #1F2937; stroke-width: 1.25; }
+    </style>
+    <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1F2937"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="340" class="bg"/>
+  <text x="24" y="24" class="title">Figure 1. Refund Agent Execution Timeline and Recovery Outcomes Under SIGKILL</text>
+  <text x="24" y="40" class="sub">Comparison of recovery behaviour across four crash-injection points (t1–t4) along a two-turn, six-step agent run.</text>
+
+  <!-- Turn brackets -->
+  <path d="M 168 62 L 168 56 L 638 56 L 638 62" class="bracket"/>
+  <text x="403" y="53" text-anchor="middle" class="turn-lbl">TURN 1 (intake &amp; approval request)</text>
+  <path d="M 656 62 L 656 56 L 882 56 L 882 62" class="bracket"/>
+  <text x="769" y="53" text-anchor="middle" class="turn-lbl">TURN 2 (execution)</text>
+
+  <!-- 6 step boxes -->
+  <rect x="168" y="68" width="104" height="40" rx="1.5" class="step-box"/>
+  <text x="220" y="84" text-anchor="middle" class="step-title">S1 · Plan</text>
+  <text x="220" y="98" text-anchor="middle" class="step-sub">LLM call</text>
+
+  <rect x="290" y="68" width="104" height="40" rx="1.5" class="step-box"/>
+  <text x="342" y="84" text-anchor="middle" class="step-title">S2 · Lookup</text>
+  <text x="342" y="98" text-anchor="middle" class="step-sub">read-only</text>
+
+  <rect x="412" y="68" width="104" height="40" rx="1.5" class="step-box"/>
+  <text x="464" y="84" text-anchor="middle" class="step-title">S3 · Decide</text>
+  <text x="464" y="98" text-anchor="middle" class="step-sub">LLM call</text>
+
+  <rect x="534" y="68" width="104" height="40" rx="1.5" class="step-box"/>
+  <text x="586" y="84" text-anchor="middle" class="step-title">S4 · Approve</text>
+  <text x="586" y="98" text-anchor="middle" class="step-sub">2-day human wait</text>
+
+  <rect x="656" y="68" width="104" height="40" rx="1.5" class="step-eff"/>
+  <text x="708" y="84" text-anchor="middle" class="step-title" fill="#1D4ED8">S5 · Refund</text>
+  <text x="708" y="98" text-anchor="middle" class="step-sub">effect (180 EUR)</text>
+
+  <rect x="778" y="68" width="104" height="40" rx="1.5" class="step-eff"/>
+  <text x="830" y="84" text-anchor="middle" class="step-title" fill="#1D4ED8">S6 · Email</text>
+  <text x="830" y="98" text-anchor="middle" class="step-sub">effect (notify)</text>
+
+  <!-- Step arrows -->
+  <path d="M 272 88 L 288 88" class="arr" marker-end="url(#mk)"/>
+  <path d="M 394 88 L 410 88" class="arr" marker-end="url(#mk)"/>
+  <path d="M 516 88 L 532 88" class="arr" marker-end="url(#mk)"/>
+  <path d="M 638 88 L 654 88" class="arr" marker-end="url(#mk)"/>
+  <path d="M 760 88 L 776 88" class="arr" marker-end="url(#mk)"/>
+
+  <!-- Crash markers -->
+  <line x1="464" y1="108" x2="464" y2="322" class="crash-line"/>
+  <rect x="434" y="116" width="60" height="17" fill="#F3F4F6" stroke="#1F2937" stroke-width="0.9"/>
+  <text x="464" y="128" text-anchor="middle" class="crash-lbl">t1: mid-S3</text>
+
+  <line x1="586" y1="108" x2="586" y2="322" class="crash-line"/>
+  <rect x="550" y="116" width="72" height="17" fill="#F3F4F6" stroke="#1F2937" stroke-width="0.9"/>
+  <text x="586" y="128" text-anchor="middle" class="crash-lbl">t2: wait S4</text>
+
+  <line x1="708" y1="108" x2="708" y2="322" class="crash-line"/>
+  <rect x="673" y="116" width="70" height="17" fill="#F3F4F6" stroke="#1F2937" stroke-width="0.9"/>
+  <text x="708" y="128" text-anchor="middle" class="crash-lbl">t3: post-S5</text>
+
+  <line x1="769" y1="108" x2="769" y2="322" class="crash-line"/>
+  <rect x="752" y="116" width="34" height="17" fill="#F3F4F6" stroke="#1F2937" stroke-width="0.9"/>
+  <text x="769" y="128" text-anchor="middle" class="crash-lbl">t4</text>
+
+  <!-- Table header divider -->
+  <line x1="24" y1="146" x2="896" y2="146" class="hdr-line"/>
+  <text x="24" y="139" class="turn-lbl">CONFIGURATION</text>
+
+  <!-- Row 1: Plain -->
+  <text x="24" y="168" class="row-lbl">No durability</text>
+  <text x="24" y="180" class="row-sub">Depth: Nothing</text>
+  <rect x="406" y="154" width="116" height="28" fill="#FFFFFF"/><text x="464" y="166" text-anchor="middle" class="cell-warn">S1 re-paid</text><text x="464" y="178" text-anchor="middle" class="cell">(restart from S1)</text>
+  <rect x="528" y="154" width="116" height="28" fill="#FFFFFF"/><text x="586" y="166" text-anchor="middle" class="cell-warn">Human asked 2×</text><text x="586" y="178" text-anchor="middle" class="cell">(run state lost)</text>
+  <rect x="650" y="154" width="110" height="28" fill="#FFFFFF"/><text x="705" y="166" text-anchor="middle" class="cell-warn">Double refund</text><text x="705" y="178" text-anchor="middle" class="cell">(Extra = 1)</text>
+  <rect x="765" y="154" width="131" height="28" fill="#FFFFFF"/><text x="830" y="166" text-anchor="middle" class="cell-warn">Double refund or</text><text x="830" y="178" text-anchor="middle" class="cell">missing email</text>
+
+  <!-- Row 2: Turn -->
+  <line x1="24" y1="190" x2="896" y2="190" class="grid-line"/>
+  <text x="24" y="212" class="row-lbl">Turn wrapper</text>
+  <text x="24" y="224" class="row-sub">Depth: Turn</text>
+  <rect x="406" y="198" width="116" height="28" fill="#FFFFFF"/><text x="464" y="210" text-anchor="middle" class="cell">Turn 1 restarts;</text><text x="464" y="222" text-anchor="middle" class="cell">S1 re-paid</text>
+  <rect x="528" y="198" width="116" height="28" fill="#FFFFFF"/><text x="586" y="210" text-anchor="middle" class="cell-ok">Wait preserved</text><text x="586" y="222" text-anchor="middle" class="cell">(0 idle workers)</text>
+  <rect x="650" y="198" width="110" height="28" fill="#FFFFFF"/><text x="705" y="210" text-anchor="middle" class="cell-warn">Turn 2 restarts;</text><text x="705" y="222" text-anchor="middle" class="cell">requires bank key</text>
+  <rect x="765" y="198" width="131" height="28" fill="#FFFFFF"/><text x="830" y="210" text-anchor="middle" class="cell-warn">Turn 2 restarts;</text><text x="830" y="222" text-anchor="middle" class="cell">requires bank key</text>
+
+  <!-- Row 3: Step + Keyed -->
+  <line x1="24" y1="234" x2="896" y2="234" class="grid-line"/>
+  <text x="24" y="256" class="row-lbl">Step + Keyed</text>
+  <text x="24" y="268" class="row-sub">Depth: Step · Keyed</text>
+  <rect x="406" y="242" width="116" height="28" fill="#FFFFFF"/><text x="464" y="254" text-anchor="middle" class="cell-ok">S1 from journal</text><text x="464" y="266" text-anchor="middle" class="cell">(only S3 repeats)</text>
+  <rect x="528" y="242" width="116" height="28" fill="#FFFFFF"/><text x="586" y="254" text-anchor="middle" class="cell-ok">Wait preserved</text><text x="586" y="266" text-anchor="middle" class="cell">(0 idle workers)</text>
+  <rect x="650" y="242" width="110" height="28" fill="#FFFFFF"/><text x="705" y="254" text-anchor="middle" class="cell-ok">Retried w/ key</text><text x="705" y="266" text-anchor="middle" class="cell">(1 refund; Extra=0)</text>
+  <rect x="765" y="242" width="131" height="28" fill="#FFFFFF"/><text x="830" y="254" text-anchor="middle" class="cell-ok">S5 committed;</text><text x="830" y="266" text-anchor="middle" class="cell">only S6 runs</text>
+
+  <!-- Row 4: Step + Known -->
+  <line x1="24" y1="278" x2="896" y2="278" class="grid-line"/>
+  <text x="24" y="300" class="row-lbl">Step + Known</text>
+  <text x="24" y="312" class="row-sub">Depth: Step · Unsafe</text>
+  <rect x="406" y="286" width="116" height="28" fill="#FFFFFF"/><text x="464" y="298" text-anchor="middle" class="cell-ok">S1 from journal</text><text x="464" y="310" text-anchor="middle" class="cell">(only S3 repeats)</text>
+  <rect x="528" y="286" width="116" height="28" fill="#FFFFFF"/><text x="586" y="298" text-anchor="middle" class="cell-ok">Wait preserved</text><text x="586" y="310" text-anchor="middle" class="cell">(0 idle workers)</text>
+  <rect x="650" y="286" width="110" height="28" fill="#FFFFFF"/><text x="705" y="298" text-anchor="middle" class="cell-ok">outcome_unknown</text><text x="705" y="310" text-anchor="middle" class="cell">(stops to reconcile)</text>
+  <rect x="765" y="286" width="131" height="28" fill="#FFFFFF"/><text x="830" y="298" text-anchor="middle" class="cell-ok">S5 committed;</text><text x="830" y="310" text-anchor="middle" class="cell">only S6 runs</text>
+  <line x1="24" y1="322" x2="896" y2="322" class="hdr-line"/>
+</svg>

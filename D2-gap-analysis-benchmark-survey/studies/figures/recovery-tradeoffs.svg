@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="340" viewBox="0 0 920 340">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #111827; }
+      .sub { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #4B5563; }
+      .ptitle { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #111827; }
+      .ax-lbl { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 600; fill: #374151; }
+      .tick { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9px; fill: #4B5563; }
+      .annot { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; fill: #111827; }
+      .annot-b { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; font-weight: 700; fill: #1D4ED8; }
+      .axis { stroke: #1F2937; stroke-width: 1.2; fill: none; }
+      .grid { stroke: #E5E7EB; stroke-width: 0.8; }
+      .c-dark { fill: none; stroke: #1F2937; stroke-width: 1.8; }
+      .c-blue { fill: none; stroke: #1D4ED8; stroke-width: 2.0; }
+      .c-dash { fill: none; stroke: #6B7280; stroke-width: 1.4; stroke-dasharray: 4 3; }
+      .c-dot  { fill: none; stroke: #1F2937; stroke-width: 1.3; stroke-dasharray: 2 2.5; }
+    </style>
+  </defs>
+
+  <rect width="920" height="340" class="bg"/>
+  <text x="24" y="24" class="title">Figure 2. Analytical Scaling Trade-Offs of Hybrid Recovery (Illustrative Model)</text>
+  <text x="24" y="40" class="sub">(a) Cumulative storage for a growing conversation (2 KB/turn). (b) Recovery replay tail vs checkpoint write overhead across interval k.</text>
+
+  <!-- Panel (a) -->
+  <text x="78" y="68" class="ptitle">(a) Cumulative Storage vs Run Length N</text>
+  <!-- Grid & ticks A -->
+  <line x1="78" y1="280.0" x2="428" y2="280.0" class="grid"/><text x="70" y="283.0" text-anchor="end" class="tick">0</text><line x1="78" y1="243.6" x2="428" y2="243.6" class="grid"/><text x="70" y="246.6" text-anchor="end" class="tick">2</text><line x1="78" y1="207.3" x2="428" y2="207.3" class="grid"/><text x="70" y="210.3" text-anchor="end" class="tick">4</text><line x1="78" y1="170.9" x2="428" y2="170.9" class="grid"/><text x="70" y="173.9" text-anchor="end" class="tick">6</text><line x1="78" y1="134.5" x2="428" y2="134.5" class="grid"/><text x="70" y="137.5" text-anchor="end" class="tick">8</text><line x1="78" y1="98.2" x2="428" y2="98.2" class="grid"/><text x="70" y="101.2" text-anchor="end" class="tick">10</text>
+  <line x1="78.0" y1="80" x2="78.0" y2="280" class="grid"/><text x="78.0" y="294" text-anchor="middle" class="tick">0</text><line x1="165.5" y1="80" x2="165.5" y2="280" class="grid"/><text x="165.5" y="294" text-anchor="middle" class="tick">25</text><line x1="253.0" y1="80" x2="253.0" y2="280" class="grid"/><text x="253.0" y="294" text-anchor="middle" class="tick">50</text><line x1="340.5" y1="80" x2="340.5" y2="280" class="grid"/><text x="340.5" y="294" text-anchor="middle" class="tick">75</text><line x1="428.0" y1="80" x2="428.0" y2="280" class="grid"/><text x="428.0" y="294" text-anchor="middle" class="tick">100</text>
+  <polyline points="78,80 78,280 428,280" class="axis"/>
+  <text x="253.0" y="312" text-anchor="middle" class="ax-lbl">Conversation length N (turns)</text>
+  <text x="32" y="180.0" text-anchor="middle" transform="rotate(-90 32 180.0)" class="ax-lbl">Stored bytes (MB)</text>
+
+  <!-- Curves A -->
+  <polyline points="78.0,280.0 85.0,279.9 92.0,279.6 99.0,279.3 106.0,278.7 113.0,278.0 120.0,277.2 127.0,276.3 134.0,275.2 141.0,273.9 148.0,272.5 155.0,271.0 162.0,269.3 169.0,267.5 176.0,265.6 183.0,263.5 190.0,261.2 197.0,258.9 204.0,256.3 211.0,253.7 218.0,250.9 225.0,247.9 232.0,244.8 239.0,241.6 246.0,238.2 253.0,234.7 260.0,231.1 267.0,227.3 274.0,223.3 281.0,219.2 288.0,215.0 295.0,210.6 302.0,206.1 309.0,201.5 316.0,196.7 323.0,191.8 330.0,186.7 337.0,181.5 344.0,176.1 351.0,170.6 358.0,164.9 365.0,159.2 372.0,153.2 379.0,147.2 386.0,140.9 393.0,134.6 400.0,128.1 407.0,121.4 414.0,114.7 421.0,107.7 428.0,100.7" class="c-dark"/>
+  <polyline points="78.0,280.0 95.5,279.7 113.0,279.5 130.5,279.2 148.0,278.9 165.5,278.7 183.0,278.4 200.5,278.1 218.0,277.9 235.5,277.6 253.0,277.3 270.5,277.1 288.0,276.8 305.5,276.5 323.0,276.3 340.5,276.0 358.0,275.7 375.5,275.5 393.0,275.2 410.5,274.9 428.0,274.7" class="c-blue"/>
+
+  <!-- Annotations A -->
+  <text x="198" y="114" class="annot">Full snapshot every turn: O(N²)</text>
+  <text x="198" y="127" class="tick">~9.9 MB at N=100</text>
+  <text x="253" y="256" class="annot-b">Hybrid content-hashed chunks: O(N)</text>
+  <text x="253" y="269" class="tick">~0.3 MB at N=100 (~33× reduction)</text>
+
+  <!-- Panel (b) -->
+  <text x="538" y="68" class="ptitle">(b) Hybrid Tuning: Checkpoint Interval k</text>
+  <!-- Optimal band -->
+  <rect x="588.0" y="80" width="71.4" height="200" fill="#EFF6FF" opacity="0.85"/>
+  <!-- Grid & ticks B -->
+  <line x1="538" y1="232.4" x2="888" y2="232.4" class="grid"/><line x1="538" y1="184.8" x2="888" y2="184.8" class="grid"/><line x1="538" y1="137.1" x2="888" y2="137.1" class="grid"/><line x1="538" y1="89.5" x2="888" y2="89.5" class="grid"/>
+  <line x1="538.0" y1="80" x2="538.0" y2="280" class="grid"/><text x="538.0" y="294" text-anchor="middle" class="tick">1</text><line x1="602.3" y1="80" x2="602.3" y2="280" class="grid"/><text x="602.3" y="294" text-anchor="middle" class="tick">10</text><line x1="673.7" y1="80" x2="673.7" y2="280" class="grid"/><text x="673.7" y="294" text-anchor="middle" class="tick">20</text><line x1="745.1" y1="80" x2="745.1" y2="280" class="grid"/><text x="745.1" y="294" text-anchor="middle" class="tick">30</text><line x1="816.6" y1="80" x2="816.6" y2="280" class="grid"/><text x="816.6" y="294" text-anchor="middle" class="tick">40</text><line x1="888.0" y1="80" x2="888.0" y2="280" class="grid"/><text x="888.0" y="294" text-anchor="middle" class="tick">50</text>
+  <polyline points="538,80 538,280 888,280" class="axis"/>
+  <text x="713.0" y="312" text-anchor="middle" class="ax-lbl">Checkpoint interval k (steps between checkpoints)</text>
+  <text x="520" y="180.0" text-anchor="middle" transform="rotate(-90 520 180.0)" class="ax-lbl">Relative cost</text>
+
+  <!-- Curves B -->
+  <polyline points="538.0,89.5 545.1,89.5 552.3,140.3 559.4,175.2 566.6,196.2 573.7,210.2 580.9,220.1 588.0,227.6 595.1,233.4 602.3,238.1 609.4,241.9 616.6,245.1 623.7,247.8 630.9,250.1 638.0,252.1 645.1,253.8 652.3,255.4 659.4,256.7 666.6,257.9 673.7,259.0 680.9,260.0 688.0,261.0 695.1,261.8 702.3,262.5 709.4,263.2 716.6,263.9 723.7,264.5 730.9,265.0 738.0,265.6 745.1,266.0 752.3,266.5 759.4,266.9 766.6,267.3 773.7,267.7 780.9,268.0 788.0,268.4 795.1,268.7 802.3,269.0 809.4,269.3 816.6,269.5 823.7,269.8 830.9,270.0 838.0,270.3 845.1,270.5 852.3,270.7 859.4,270.9 866.6,271.1 873.7,271.3 880.9,271.4 888.0,271.6" class="c-dash"/>
+  <polyline points="538.0,277.1 545.1,274.3 552.3,271.4 559.4,268.6 566.6,265.7 573.7,262.9 580.9,260.0 588.0,257.1 595.1,254.3 602.3,251.4 609.4,248.6 616.6,245.7 623.7,242.9 630.9,240.0 638.0,237.1 645.1,234.3 652.3,231.4 659.4,228.6 666.6,225.7 673.7,222.9 680.9,220.0 688.0,217.1 695.1,214.3 702.3,211.4 709.4,208.6 716.6,205.7 723.7,202.9 730.9,200.0 738.0,197.1 745.1,194.3 752.3,191.4 759.4,188.6 766.6,185.7 773.7,182.9 780.9,180.0 788.0,177.1 795.1,174.3 802.3,171.4 809.4,168.6 816.6,165.7 823.7,162.9 830.9,160.0 838.0,157.1 845.1,154.3 852.3,151.4 859.4,148.6 866.6,145.7 873.7,142.9 880.9,140.0 888.0,137.1" class="c-dot"/>
+  <polyline points="552.3,131.7 559.4,163.8 566.6,181.9 573.7,193.0 580.9,200.1 588.0,204.8 595.1,207.7 602.3,209.5 609.4,210.5 616.6,210.8 623.7,210.6 630.9,210.1 638.0,209.2 645.1,208.1 652.3,206.8 659.4,205.3 666.6,203.7 673.7,201.9 680.9,200.0 688.0,198.1 695.1,196.1 702.3,194.0 709.4,191.8 716.6,189.6 723.7,187.3 730.9,185.0 738.0,182.7 745.1,180.3 752.3,177.9 759.4,175.5 766.6,173.0 773.7,170.5 780.9,168.0 788.0,165.5 795.1,163.0 802.3,160.4 809.4,157.8 816.6,155.2 823.7,152.6 830.9,150.0 838.0,147.4 845.1,144.8 852.3,142.1 859.4,139.5 866.6,136.8 873.7,134.1 880.9,131.4 888.0,128.8" class="c-blue"/>
+  <circle cx="616.6" cy="210.8" r="3.5" fill="#1D4ED8"/>
+
+  <!-- Legend / labels B -->
+  <text x="668" y="104" class="annot-b">Operating sweet spot</text>
+  <text x="668" y="116" class="tick">bounded replay tail + low write rate</text>
+  <line x1="723" y1="218" x2="743" y2="218" class="c-blue"/><text x="749" y="221" class="annot-b">Combined hybrid cost</text>
+  <line x1="723" y1="234" x2="743" y2="234" class="c-dot"/><text x="749" y="237" class="annot">Worst-case replay tail (∝ k)</text>
+  <line x1="723" y1="250" x2="743" y2="250" class="c-dash"/><text x="749" y="253" class="annot">Checkpoint write rate (∝ 1/k)</text>
+</svg>

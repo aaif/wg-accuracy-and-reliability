@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="316" viewBox="0 0 900 316">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #111827; }
+      .sub { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #4B5563; }
+      .box-title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11.5px; font-weight: 700; fill: #111827; }
+      .body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #374151; }
+      .edge { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10px; fill: #1F2937; }
+      .box { fill: #FFFFFF; stroke: #1F2937; stroke-width: 1.25; }
+      .box-accent { fill: #F8FAFC; stroke: #1D4ED8; stroke-width: 1.4; }
+      .box-ext { fill: #FAFAFA; stroke: #6B5563; stroke-width: 1.1; stroke-dasharray: 4 3; }
+      .arr { fill: none; stroke: #1F2937; stroke-width: 1.25; }
+      .arr-blue { fill: none; stroke: #1D4ED8; stroke-width: 1.25; stroke-dasharray: 4 3; }
+    </style>
+    <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1F2937"/>
+    </marker>
+    <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1D4ED8"/>
+    </marker>
+  </defs>
+
+  <rect width="900" height="316" class="bg"/>
+  <text x="24" y="26" class="title">High-Level Separation of Concerns in Durable Agent Execution</text>
+  <text x="24" y="42" class="sub">Each layer answers a different failure mode: the platform keeps processes alive; durable execution keeps runs alive.</text>
+
+  <!-- Top: Platform / Runtime -->
+  <rect x="24" y="60" width="596" height="54" rx="2" class="box"/>
+  <text x="38" y="81" class="box-title">Platform / Runtime (Laptop OS, VM, or Kubernetes)</text>
+  <text x="38" y="99" class="body">Starts, stops, restarts and scales worker processes. Holds no agent run history.</text>
+
+  <!-- Middle Left: Agent Harness -->
+  <rect x="24" y="148" width="244" height="72" rx="2" class="box"/>
+  <text x="38" y="170" class="box-title">Agent Harness / Framework</text>
+  <text x="38" y="187" class="body">Runs the agent loop, decides the next</text>
+  <text x="38" y="202" class="body">step, and restores working state.</text>
+
+  <!-- Middle Center: Durable Control (between Harness and Outside World) -->
+  <rect x="358" y="148" width="262" height="72" rx="2" class="box-accent"/>
+  <text x="372" y="170" class="box-title" fill="#1D4ED8">Durable Control (Engine)</text>
+  <text x="372" y="187" class="body">Records steps before use, ensures one</text>
+  <text x="372" y="202" class="body">owner per run, and wakes parked runs.</text>
+
+  <!-- Bottom: Durable Record Store -->
+  <rect x="24" y="252" width="596" height="48" rx="2" class="box"/>
+  <text x="38" y="273" class="box-title">Durable Store (Local SQLite / Files, Database, or Object Store)</text>
+  <text x="38" y="289" class="body">Persists the ordered step record, checkpoints and large payloads so any new worker can resume.</text>
+
+  <!-- Right Column: Outside World -->
+  <rect x="680" y="60" width="196" height="240" rx="2" class="box-ext"/>
+  <text x="694" y="84" class="box-title">Outside World</text>
+  <text x="694" y="102" class="sub">(Non-deterministic / stateful)</text>
+  <text x="694" y="132" class="body">• LLM providers</text>
+  <text x="694" y="156" class="body">• Tools &amp; APIs (MCP, HTTP)</text>
+  <text x="694" y="180" class="body">• Human approvers</text>
+  <text x="694" y="204" class="body">• Peer agents (A2A)</text>
+  <text x="694" y="228" class="body">• Systems of record</text>
+  <text x="702" y="244" class="sub">(payment ledgers, DBs)</text>
+
+  <!-- Connectors -->
+  <!-- Platform -> Harness -->
+  <path d="M 146 114 L 146 146" class="arr" marker-end="url(#mk)"/>
+  <text x="154" y="134" class="edge">start / SIGTERM</text>
+
+  <!-- Platform <-> Durable Control -->
+  <path d="M 489 114 L 489 146" class="arr" marker-end="url(#mk)" marker-start="url(#mk)"/>
+  <text x="497" y="134" class="edge">wake / stop signals</text>
+
+  <!-- Harness <-> Durable Control (labelled!) -->
+  <path d="M 268 184 L 356 184" class="arr" marker-end="url(#mk)" marker-start="url(#mk)"/>
+  <text x="312" y="175" text-anchor="middle" class="edge">steps &amp; waits</text>
+  <text x="312" y="199" text-anchor="middle" class="sub">recorded results</text>
+
+  <!-- Durable Control <-> Outside World -->
+  <path d="M 620 184 L 678 184" class="arr" marker-end="url(#mk)" marker-start="url(#mk)"/>
+  <text x="649" y="175" text-anchor="middle" class="edge">calls &amp;</text>
+  <text x="649" y="199" text-anchor="middle" class="edge">events</text>
+
+  <!-- Harness -> Store -->
+  <path d="M 146 220 L 146 250" class="arr-blue" marker-end="url(#mb)"/>
+  <text x="154" y="239" class="edge" fill="#1D4ED8">state checkpoints</text>
+
+  <!-- Durable Control -> Store -->
+  <path d="M 489 220 L 489 250" class="arr-blue" marker-end="url(#mb)"/>
+  <text x="497" y="239" class="edge" fill="#1D4ED8">step journal &amp; timers</text>
+</svg>
