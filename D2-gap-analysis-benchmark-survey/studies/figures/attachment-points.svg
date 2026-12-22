@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="330" viewBox="0 0 920 330">
+  <defs>
+    <style>
+      .bg { fill: #FFFFFF; }
+      .title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #111827; }
+      .sub { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10.5px; fill: #4B5563; }
+      .way-id { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 10px; font-weight: 700; fill: #1D4ED8; }
+      .way-title { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #111827; }
+      .node-txt { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10px; font-weight: 600; fill: #111827; }
+      .node-sub { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9px; fill: #4B5563; }
+      .meta { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 9.5px; fill: #374151; }
+      .meta-ok { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.5px; font-weight: 700; fill: #1D4ED8; }
+      .meta-lim { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.5px; font-weight: 700; fill: #4B5563; }
+      .box { fill: #FFFFFF; stroke: #1F2937; stroke-width: 1.15; }
+      .box-rec { fill: #EFF6FF; stroke: #1D4ED8; stroke-width: 1.4; }
+      .box-wrap { fill: #F8FAFC; stroke: #1D4ED8; stroke-width: 1.25; stroke-dasharray: 4 2.5; }
+      .arr { fill: none; stroke: #1F2937; stroke-width: 1.15; }
+      .row-div { stroke: #E5E7EB; stroke-width: 1; }
+      .hdr-line { stroke: #1F2937; stroke-width: 1.25; }
+    </style>
+    <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#1F2937"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="330" class="bg"/>
+  <text x="24" y="24" class="title">Figure 3. Four Attachment Points for Durable Recording Along the Agent Call Path</text>
+  <text x="24" y="40" class="sub">Blue box/border marks where recording &amp; replay attach. Visibility determines the maximum achievable recorded depth.</text>
+
+  <line x1="24" y1="54" x2="896" y2="54" class="hdr-line"/>
+  <text x="24" y="68" class="node-sub">ATTACHMENT WAY</text>
+  <text x="200" y="68" class="node-sub">INTERCEPTION POINT ALONG CALL PATH</text>
+  <text x="696" y="68" class="node-sub">DEPTH &amp; TRADE-OFF</text>
+  <line x1="24" y1="74" x2="896" y2="74" class="row-div"/>
+
+  <!-- Row A: Wrap whole agent -->
+  <text x="24" y="96" class="way-id">Way A</text>
+  <text x="24" y="111" class="way-title">Turn wrapper</text>
+  <text x="24" y="124" class="meta">e.g. Goose on Dapr</text>
+  <rect x="200" y="82" width="290" height="48" rx="2" class="box-wrap"/>
+  <text x="208" y="94" class="way-id">Engine activity (1 turn)</text>
+  <rect x="212" y="100" width="118" height="24" rx="1.5" class="box"/><text x="271" y="116" text-anchor="middle" class="node-txt">Unmodified Agent</text>
+  <path d="M 330 112 L 358 112" class="arr" marker-end="url(#mk)"/>
+  <rect x="360" y="100" width="118" height="24" rx="1.5" class="box"/><text x="419" y="116" text-anchor="middle" class="node-txt">Model / Tool Calls</text>
+  <path d="M 490 112 L 548 112" class="arr" marker-end="url(#mk)"/>
+  <rect x="550" y="96" width="120" height="30" rx="1.5" class="box"/><text x="610" y="115" text-anchor="middle" class="node-txt">External APIs</text>
+  <text x="696" y="98" class="meta-lim">Depth: Turn</text>
+  <text x="696" y="112" class="meta">Zero agent code change;</text>
+  <text x="696" y="124" class="meta">blind to steps inside turn.</text>
+
+  <!-- Row B: Hook harness -->
+  <line x1="24" y1="138" x2="896" y2="138" class="row-div"/>
+  <text x="24" y="160" class="way-id">Way B</text>
+  <text x="24" y="175" class="way-title">Harness hooks</text>
+  <text x="24" y="188" class="meta">e.g. LangGraph / hooks</text>
+  <rect x="200" y="156" width="126" height="30" rx="1.5" class="box"/><text x="263" y="175" text-anchor="middle" class="node-txt">Agent Harness Loop</text>
+  <path d="M 326 171 L 352 171" class="arr" marker-end="url(#mk)"/>
+  <rect x="354" y="151" width="156" height="40" rx="1.5" class="box-rec"/>
+  <text x="432" y="167" text-anchor="middle" class="node-txt" fill="#1D4ED8">Boundary Recorder Hook</text>
+  <text x="432" y="181" text-anchor="middle" class="node-sub">call · wait · timer · state</text>
+  <path d="M 510 171 L 548 171" class="arr" marker-end="url(#mk)"/>
+  <rect x="550" y="156" width="120" height="30" rx="1.5" class="box"/><text x="610" y="175" text-anchor="middle" class="node-txt">External APIs</text>
+  <text x="696" y="160" class="meta-ok">Depth: Step (portable)</text>
+  <text x="696" y="174" class="meta">One contract, many engines;</text>
+  <text x="696" y="186" class="meta">needs harness hook points.</text>
+
+  <!-- Row C: Engine owns loop -->
+  <line x1="24" y1="202" x2="896" y2="202" class="row-div"/>
+  <text x="24" y="224" class="way-id">Way C</text>
+  <text x="24" y="239" class="way-title">Engine-owned loop</text>
+  <text x="24" y="252" class="meta">e.g. Dapr Agents / SDK</text>
+  <rect x="200" y="214" width="310" height="42" rx="1.5" class="box-rec"/>
+  <text x="355" y="231" text-anchor="middle" class="node-txt" fill="#1D4ED8">Agent Loop Rewritten as Engine Workflow</text>
+  <text x="355" y="245" text-anchor="middle" class="node-sub">each LLM &amp; tool call = native engine activity</text>
+  <path d="M 510 235 L 548 235" class="arr" marker-end="url(#mk)"/>
+  <rect x="550" y="220" width="120" height="30" rx="1.5" class="box"/><text x="610" y="239" text-anchor="middle" class="node-txt">External APIs</text>
+  <text x="696" y="224" class="meta-ok">Depth: Step (coupled)</text>
+  <text x="696" y="238" class="meta">Full native timers &amp; control;</text>
+  <text x="696" y="250" class="meta">rewrite per engine SDK.</text>
+
+  <!-- Row D: Proxy / Gateway -->
+  <line x1="24" y1="266" x2="896" y2="266" class="row-div"/>
+  <text x="24" y="288" class="way-id">Way D</text>
+  <text x="24" y="303" class="way-title">Network proxy</text>
+  <text x="24" y="316" class="meta">LLM / tool gateway</text>
+  <rect x="200" y="282" width="150" height="30" rx="1.5" class="box"/><text x="275" y="301" text-anchor="middle" class="node-txt">Unmodified Agent</text>
+  <path d="M 350 297 L 386 297" class="arr" marker-end="url(#mk)"/>
+  <rect x="388" y="278" width="122" height="38" rx="1.5" class="box-rec"/>
+  <text x="449" y="294" text-anchor="middle" class="node-txt" fill="#1D4ED8">Proxy / Gateway</text>
+  <text x="449" y="308" text-anchor="middle" class="node-sub">wire traffic only</text>
+  <path d="M 510 297 L 548 297" class="arr" marker-end="url(#mk)"/>
+  <rect x="550" y="282" width="120" height="30" rx="1.5" class="box"/><text x="610" y="301" text-anchor="middle" class="node-txt">External APIs</text>
+  <text x="696" y="286" class="meta-lim">Depth: Not resumable</text>
+  <text x="696" y="300" class="meta">Logs/caches HTTP traffic;</text>
+  <text x="696" y="312" class="meta">cannot see waits or resume.</text>
+</svg>
