@@ -249,25 +249,6 @@ id="toc-requirements-and-checks">Requirements and checks</a></li>
 <li><a href="#sources" id="toc-sources">Sources</a></li>
 </ul></li>
 <li><a
-href="#g1-companion--reusing-and-adapting-an-existing-cncf-engine-dapr-worked-example"
-id="toc-g1-companion--reusing-and-adapting-an-existing-cncf-engine-dapr-worked-example">G1
-companion · Reusing and adapting an existing CNCF engine: Dapr worked
-example</a>
-<ul>
-<li><a href="#1-daprs-roles-in-plain-words"
-id="toc-1-daprs-roles-in-plain-words">1. Dapr's roles, in plain
-words</a></li>
-<li><a href="#2-how-daprs-workflow-primitives-map-to-the-guide"
-id="toc-2-how-daprs-workflow-primitives-map-to-the-guide">2. How Dapr's
-workflow primitives map to the guide</a></li>
-<li><a href="#3-what-dapr-documents-per-dimension"
-id="toc-3-what-dapr-documents-per-dimension">3. What Dapr documents, per
-dimension</a></li>
-<li><a href="#4-adoption-effort-per-dimension"
-id="toc-4-adoption-effort-per-dimension">4. Adoption effort per
-dimension</a></li>
-</ul></li>
-<li><a
 href="#durable-execution-for-agents-a-practitioner-playbook-for-using-the-ecosystem-today"
 id="toc-durable-execution-for-agents-a-practitioner-playbook-for-using-the-ecosystem-today">Durable
 execution for agents: a practitioner playbook for using the ecosystem
@@ -2284,320 +2265,6 @@ MCP blog, "Tool Annotations as Risk Vocabulary" (Mar 2026)</li>
 </ul>
 <p>\newpage</p>
 <h1
-id="g1-companion--reusing-and-adapting-an-existing-cncf-engine-dapr-worked-example">G1
-companion · Reusing and adapting an existing CNCF engine: Dapr worked
-example</h1>
-<p><strong>Context:</strong> Companion deep dive to the G1
-durable-execution guide (for question card Q-PRD-01).</p>
-<p><strong>Scope: standalone, current landscape only.</strong> This
-walkthrough looks at <strong>stock Dapr as it exists today</strong>
-(Dapr Workflow and Dapr Agents, with no extra wrapper or lab harness).
-It shows what you get out of the box when reusing an existing CNCF
-engine and where the current landscape stops. Wrapping Dapr (or another
-engine) behind a common harness interface, portable store, and
-fault-injection/observability lab is a separate gap-resolution track
-(D3/D4).</p>
-<p><strong>Why Dapr (and why one worked example).</strong> There are
-only two CNCF-graduated workflow engines: <strong>Argo
-Workflows</strong> (which re-runs container steps in batch DAGs [S46])
-and <strong>Dapr Workflow</strong> (which replays fine-grained code
-activities with durable timers and external events [S1, S2], making it a
-closer fit for interactive agent loops). Dapr is also in the AAIF
-landscape, has a published Goose agent demo [S44], and has an agent
-framework built on it [S50]. We use Dapr here as <strong>one worked CNCF
-example</strong> — not as the only solution — leaving other engines and
-frameworks open for community contributions. It uses only what the pages
-we read say; "not documented in the pages read" means we did not find
-it, not that it does not exist. Source codes
-<code>[S1]</code>–<code>[S56]</code> refer to the Sources list in the G1
-guide.</p>
-<hr />
-<h2 id="1-daprs-roles-in-plain-words">1. Dapr's roles, in plain
-words</h2>
-<p>Dapr is a set of building blocks reached through a sidecar (a helper
-process next to your application) [S1, S55]. It plays several of the
-parts of guide §1.4 at once, which is why it is hard to compare with a
-single-purpose tool.</p>
-<table>
-<thead>
-<tr>
-<th>Part (guide §1.4)</th>
-<th>In Dapr</th>
-<th>Who provides it</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Client</td>
-<td>starts a workflow, asks its status, raises an event, terminates
-it</td>
-<td>your code, through the SDK or the CLI</td>
-</tr>
-<tr>
-<td>Harness</td>
-<td>the workflow function: it is the loop that decides the next
-step</td>
-<td>your code</td>
-</tr>
-<tr>
-<td>Recorder</td>
-<td>the engine writes each activity's result into the workflow's history
-for you, at the grain of one activity</td>
-<td>Dapr (inside the engine) [S1, S2]</td>
-</tr>
-<tr>
-<td>Durable engine</td>
-<td>runs workflows, durable timers, external events, retries, child
-workflows</td>
-<td>the Dapr workflow building block [S2, S55]</td>
-</tr>
-<tr>
-<td>Store</td>
-<td>the history sits in a state store behind the state building
-block</td>
-<td>a database you configure [S1, S4]</td>
-</tr>
-<tr>
-<td>Runtime</td>
-<td>places and restarts the sidecar and the application</td>
-<td>Kubernetes, or a plain process</td>
-</tr>
-</tbody>
-</table>
-<p>So Dapr has <strong>no separate harness and no separate
-recorder</strong> that you can plug in or replace. Your workflow
-function is the harness, and the recorder is Dapr's own history writer,
-fixed at one record per activity. An outside agent loop cannot tell Dapr
-"I just did a step" (Table 1, first row): to get that depth, you make
-each step an activity.</p>
-<p><strong>Is Dapr mixing roles?</strong> Yes, by design: one product
-offers the engine, a store interface, messaging and scheduling. That is
-convenient (one thing to install) and has a cost: the history is kept in
-the engine's own layout and size limits (guide §4.5), so the engine's
-choices become yours. Whether to use only part of it (the engine with
-your own payload store) is the "two halves" question of guide §1.4.</p>
-<h2 id="2-how-daprs-workflow-primitives-map-to-the-guide">2. How Dapr's
-workflow primitives map to the guide</h2>
-<p>The six primitives of guide §1.5 map as follows; the rest of Dapr's
-workflow vocabulary is built from them.</p>
-<table>
-<thead>
-<tr>
-<th>Guide primitive (§1.5)</th>
-<th>Dapr (workflow)</th>
-<th>Notes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>call</code></td>
-<td>an activity, with an optional retry policy [S56]</td>
-<td>at least once; see Table 1</td>
-</tr>
-<tr>
-<td><code>wait</code></td>
-<td>an external event [S56]</td>
-<td>the approval on day 3</td>
-</tr>
-<tr>
-<td><code>timer</code></td>
-<td>a durable timer [S56]</td>
-<td>the 24-hour reminder</td>
-</tr>
-<tr>
-<td><code>spawn</code></td>
-<td>a child workflow [S2]</td>
-<td>has its own history</td>
-</tr>
-<tr>
-<td><code>send</code></td>
-<td>not a workflow operation: messaging is a separate building block,
-publish/subscribe or service invocation [S54, S55]</td>
-<td>outside the history unless you wrap it in an activity</td>
-</tr>
-<tr>
-<td><code>clock</code>, <code>random</code>, <code>new_id</code></td>
-<td>determinism rules are documented [S2]; whether a recorded clock or
-random value is offered was not examined</td>
-<td></td>
-</tr>
-</tbody>
-</table>
-<p><strong>What else Dapr has.</strong> Dapr's workflow patterns page
-names task chaining, <strong>fan-out/fan-in</strong>, async HTTP APIs,
-monitor (a recurring check with a timer, run as an "eternal" workflow
-with continue-as-new), external system interaction and compensation
-[S56]. These are <strong>patterns built from the primitives</strong> (a
-fan-out is several <code>call</code>s issued together plus a
-<code>wait</code> for all; <em>continue-as-new</em> is the engine's form
-of checkpoint-and-truncate). Other Dapr building blocks [S55] cover
-other roles: state (store), publish/subscribe (messaging), actors (what
-the workflow engine is built on [S1]), jobs (scheduling), secrets
-(secret manager), locks (close to a lease), and conversation (a model
-boundary).</p>
-<h2 id="3-what-dapr-documents-per-dimension">3. What Dapr documents, per
-dimension</h2>
-<table>
-<thead>
-<tr>
-<th>Question (dimension)</th>
-<th>What Dapr documents today</th>
-<th>Missing or unknown</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>What is lost? (Recorded depth)</td>
-<td>the history of each workflow is kept in an actor state store [S1,
-S2]; Dapr Agents runs model calls as workflow activities [S50]; the
-Goose demo records one activity per turn [S44];
-<code>dapr workflow rerun</code> starts a new instance from the history
-of a finished one [S52]; history plus new events is limited by the
-sidecar body size, 4 MiB by default, so payloads should go by reference
-[S3]</td>
-<td>a documented way for an outside harness to record its own steps into
-a workflow was not found</td>
-</tr>
-<tr>
-<td>Done twice or lost? (Effect safety)</td>
-<td>activities run at least once; idempotent activities are recommended
-[S1, S2]</td>
-<td>no idempotency key is described; an interface exposes a task
-execution id, but its meaning across retries is unverified [S1, S2]</td>
-</tr>
-<tr>
-<td>Holds when the platform moves things? (Platform conditions)</td>
-<td>(nothing found in the pages read)</td>
-<td>what Dapr does with an activity in flight when the pod or sidecar is
-told to stop is not documented in the pages read (for a crash, the
-reminder reactivates the actor and retries the execution [S1]); the
-sidecar's graceful shutdown defaults to 5 seconds [S53] while a
-Kubernetes pod's grace period defaults to 30 seconds [S43]</td>
-</tr>
-<tr>
-<td>One agent or a team? (Scope)</td>
-<td>child workflows have their own history; terminating the parent
-terminates its children [S2]; publish/subscribe is a separate building
-block with at-least-once delivery [S54]</td>
-<td>a consistent restore of a group of workflows with messages in flight
-was not found</td>
-</tr>
-<tr>
-<td>Does waiting cost? (Waiting)</td>
-<td>durable timers and external events let a workflow unload from memory
-while it waits [S2]: step Holds nothing</td>
-<td>whether the worker can scale to zero: not examined</td>
-</tr>
-<tr>
-<td>How do I know? (Evidence)</td>
-<td>determinism rules are documented [S2]</td>
-<td>how a violation of them is detected is not documented in the pages
-read [S2]; activity code gets no trace context and workflow metrics
-carry no instance label [S1, S10]; no formal model or published
-resume-contract results for Dapr were found [S29]</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Read on the refund agent</strong> (<em>our inference</em>).
-Written with Dapr Agents, each model call is a recorded activity, so a
-crash during the second model call repeats only that call. The payment
-activity runs at least once, so a crash after the payment system took
-the money repeats it unless the application adds a key and the payment
-system honours it. The two-day wait holds no worker. Nothing documented
-says what happens to the payment activity if the pod is drained
-mid-call.</p>
-<h2 id="4-adoption-effort-per-dimension">4. Adoption effort per
-dimension</h2>
-<p>Columns (i) say what the user does on each route of guide §3.1;
-column (ii) is what Dapr itself would need to develop. Effort is one of:
-<strong>none</strong>, <strong>configuration</strong>, <strong>code in
-your app</strong>, <strong>change in the engine</strong>. Column (ii) is
-<strong>our assessment, not discussed with the Dapr project</strong>,
-offered as a contribution agenda rather than a claim that Dapr lacks
-these.</p>
-<table>
-<thead>
-<tr>
-<th>Dimension</th>
-<th>(i) SDK (Dapr Workflow)</th>
-<th>(i) Ready-made integration (Dapr Agents, a per-turn wrapper)</th>
-<th>(i) Native in a framework</th>
-<th>(ii) What Dapr would need to develop (our assessment)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Recorded depth</td>
-<td>code in your app: rewrite the loop as a workflow, each call an
-activity</td>
-<td>configuration: depth is what the integration gives (activities per
-model call in Dapr Agents; one per turn in the Goose demo)</td>
-<td>configuration where a framework offers it (not examined)</td>
-<td>change in the engine: a documented way for an outside harness to
-record steps into a workflow</td>
-</tr>
-<tr>
-<td>Effect safety</td>
-<td>code in your app: derive a key from the step's position, send it,
-keep a ledger</td>
-<td>code in your app: keys in the tools</td>
-<td>code in your app: keys in the tools</td>
-<td>change in the engine: a documented key stable across retries, a
-visible "started" state, and a resume hook for started-but-unfinished
-activities</td>
-</tr>
-<tr>
-<td>Platform conditions</td>
-<td>configuration and code in your app: nest the shutdown budgets,
-handle the stop signal</td>
-<td>configuration</td>
-<td>configuration</td>
-<td>change in the engine and documentation: document and test in-flight
-activity stop behaviour, align sidecar and pod shutdown defaults, add a
-drain mode</td>
-</tr>
-<tr>
-<td>Scope</td>
-<td>code in your app: make a peer's loss visible</td>
-<td>code in your app</td>
-<td>code in your app</td>
-<td>change in the engine: consistent restore of several workflows with
-messages in flight (large)</td>
-</tr>
-<tr>
-<td>Waiting</td>
-<td>code in your app: wait on timers and external events, not a blocked
-worker</td>
-<td>none</td>
-<td>none</td>
-<td>change in the engine: signal an autoscaler when a workflow becomes
-runnable (hypothesis, Q-PRD-01 G10)</td>
-</tr>
-<tr>
-<td>Evidence</td>
-<td>code in your app: fault scenarios, a ledger, a run id on
-telemetry</td>
-<td>code in your app</td>
-<td>code in your app</td>
-<td>no engine change needed: publish a formal model and shared
-fault-scenario results, and document how non-determinism is
-detected</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Trade-off.</strong> The SDK route gives the most control on
-effects and depth, at the cost of code tied to one engine; the
-ready-made routes cost little but inherit their depth. On every route,
-effect safety and evidence remain code in your app today.</p>
-<p><strong>From current landscape to gap resolution:</strong> this
-walkthrough stops at what standalone Dapr offers today. Wrapping an
-engine like Dapr behind a common harness interface, portable journal,
-and fault-injection/observability lab to close the remaining gaps (G2,
-G3, G5, G6, and G11–G13) is tracked separately toward D3 and D4.</p>
-<p>Back to the G1 durable-execution guide or the Q-PRD-01 question
-card.</p>
-<p>\newpage</p>
-<h1
 id="durable-execution-for-agents-a-practitioner-playbook-for-using-the-ecosystem-today">Durable
 execution for agents: a practitioner playbook for using the ecosystem
 today</h1>
@@ -2618,8 +2285,8 @@ href="#3-deep-dive-how-recovery-actually-works">§3</a>–<a
 href="#6-certification-today-and-where-open-ecosystem-gaps-begin">§6</a>):</strong>
 Recovery mechanics (checkpoint, journal replay, cache, and hybrid
 trade-offs), attachment points (Ways A–D),
-protocol/storage/observability limits, the standalone CNCF Dapr worked
-example, and certification boundaries.</li>
+protocol/storage/observability limits, CNCF engine alignment, and
+certification boundaries.</li>
 <li><strong>Reference appendices (Appendices A–D):</strong> Seven
 practice groups, technical comparison tables, 14 computable measures,
 and glossary.</li>
@@ -3195,16 +2862,15 @@ Until standard conventions land, apply a simple workaround: <strong>put
 one <code>run_id</code> on every span, log line, and pod label, and
 connect resumed segments to the original trace with OpenTelemetry span
 links.</strong></p>
-<h3 id="54-worked-cncf-example-reusing-and-adapting-dapr">5.4 Worked
-CNCF example: reusing and adapting Dapr</h3>
-<p>To show concretely what you get out of the box when reusing an
-existing CNCF-graduated workflow engine — and what you still have to add
-in your own code — see the standalone companion walkthrough:
-<strong>dapr-worked-example.md</strong>. In short, Dapr Agents [S50]
-gives step-level model recording and worker-free durable waits [S2],
-while leaving tool idempotency keys, large-payload references, aligned
-sidecar/pod shutdown timeouts (5 s default vs Kubernetes's 30 s default
-[S43, S53]), and multi-agent team restore to your application.</p>
+<h3 id="54-cncf-engine-note-dapr-workflow-and-dapr-agents">5.4 CNCF
+engine note: Dapr Workflow and Dapr Agents</h3>
+<p>Within CNCF, Dapr Workflow is the graduated engine whose replay model
+fits interactive agent loops. Using Dapr Agents [S50] gives step-level
+model recording and worker-free durable waits [S2], while leaving tool
+idempotency keys, external large-payload references (outside the 4 MiB
+default sidecar body limit [S3]), aligned sidecar/pod shutdown timeouts
+(5 s default vs Kubernetes's 30 s default [S43, S53]), and multi-agent
+team restore to your application and platform configuration.</p>
 <hr />
 <h2 id="6-certification-today-and-where-open-ecosystem-gaps-begin">6.
 Certification today and where open ecosystem gaps begin</h2>
@@ -3780,9 +3446,9 @@ permanently</td>
 <hr />
 <h2 id="sources-1">Sources</h2>
 <p>Product documentation and specifications cited as
-<code>[S1]</code>–<code>[S56]</code> across this playbook and the
-companion Dapr worked example. Research papers and formal specifications
-are maintained separately in durable-execution-references.md.</p>
+<code>[S1]</code>–<code>[S56]</code> across this playbook. Research
+papers and formal specifications are maintained separately in
+durable-execution-references.md.</p>
 <ul>
 <li>S1 Dapr, <a
 href="https://docs.dapr.io/developing-applications/building-blocks/workflow/workflow-architecture/">workflow

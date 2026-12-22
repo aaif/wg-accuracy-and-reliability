@@ -117,8 +117,7 @@ href="#3-deep-dive-how-recovery-actually-works">§3</a>–<a
 href="#6-certification-today-and-where-open-ecosystem-gaps-begin">§6</a>):</strong>
 Recovery mechanics (checkpoint, journal replay, cache, and hybrid
 trade-offs), attachment points (Ways A–D),
-protocol/storage/observability limits, the standalone CNCF <a
-href="dapr-worked-example.html">Dapr worked example</a>, and
+protocol/storage/observability limits, CNCF engine alignment, and
 certification boundaries.</li>
 <li><strong>Reference appendices (Appendices A–D):</strong> Seven
 practice groups, technical comparison tables, 14 computable measures,
@@ -695,17 +694,15 @@ Until standard conventions land, apply a simple workaround: <strong>put
 one <code>run_id</code> on every span, log line, and pod label, and
 connect resumed segments to the original trace with OpenTelemetry span
 links.</strong></p>
-<h3 id="54-worked-cncf-example-reusing-and-adapting-dapr">5.4 Worked
-CNCF example: reusing and adapting Dapr</h3>
-<p>To show concretely what you get out of the box when reusing an
-existing CNCF-graduated workflow engine — and what you still have to add
-in your own code — see the standalone companion walkthrough: <strong><a
-href="dapr-worked-example.html">dapr-worked-example.md</a></strong>. In
-short, Dapr Agents [S50] gives step-level model recording and
-worker-free durable waits [S2], while leaving tool idempotency keys,
-large-payload references, aligned sidecar/pod shutdown timeouts (5 s
-default vs Kubernetes's 30 s default [S43, S53]), and multi-agent team
-restore to your application.</p>
+<h3 id="54-cncf-engine-note-dapr-workflow-and-dapr-agents">5.4 CNCF
+engine note: Dapr Workflow and Dapr Agents</h3>
+<p>Within CNCF, Dapr Workflow is the graduated engine whose replay model
+fits interactive agent loops. Using Dapr Agents [S50] gives step-level
+model recording and worker-free durable waits [S2], while leaving tool
+idempotency keys, external large-payload references (outside the 4 MiB
+default sidecar body limit [S3]), aligned sidecar/pod shutdown timeouts
+(5 s default vs Kubernetes's 30 s default [S43, S53]), and multi-agent
+team restore to your application and platform configuration.</p>
 <hr />
 <h2 id="6-certification-today-and-where-open-ecosystem-gaps-begin">6.
 Certification today and where open ecosystem gaps begin</h2>
@@ -1281,10 +1278,8 @@ permanently</td>
 <hr />
 <h2 id="sources">Sources</h2>
 <p>Product documentation and specifications cited as
-<code>[S1]</code>–<code>[S56]</code> across this playbook and the
-companion <a href="dapr-worked-example.html">Dapr worked example</a>.
-Research papers and formal specifications are maintained separately in
-<a
+<code>[S1]</code>–<code>[S56]</code> across this playbook. Research
+papers and formal specifications are maintained separately in <a
 href="../durable-execution-references.html">durable-execution-references.md</a>.</p>
 <ul>
 <li>S1 Dapr, <a
