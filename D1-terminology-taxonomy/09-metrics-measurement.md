@@ -52,31 +52,41 @@ user symptoms or infra resource caps; or whenever a dimension sub-type is
 split, such as trajectory versus outcome consistency.
 
 The reporting rule that follows from this is that a metric claim should
-always state the dimension, the metric itself, the evaluation subject, and
-the scope rings included. "Outcome consistency, pass^8, Agent, harness-only
-(no production infra envelope)" and "Outcome accuracy, process completion,
-Workflow, includes payment API and human approval step" are both complete in
-this sense, because a reader can tell exactly what was and was not measured
-without needing to ask.
+always state the dimension, the metric itself, the evaluation subject, the
+scope rings included, and the establishing party (who authored or verified
+the ground truth or correctness criterion — for example, an independent
+evaluator or authoritative system of record versus self-assessment by the
+evaluated deployment). "Outcome consistency, pass^8, Agent, harness-only (no
+production infra envelope), independent benchmark oracle" and "Outcome
+accuracy, process completion, Workflow, includes payment API and human
+approval step, verified against payment ledger" are both complete in this
+sense, because a reader can tell exactly what was and was not measured, and
+who stood behind the verdict, without needing to ask.
 
 ---
 
-## 9.3 Related work and admission
+## 9.3 Admission of new metrics
 
-Metric names from benchmarks and papers are mapped in the taxonomy review
-artifacts; the admission criteria for a metric to enter this vocabulary are
-the same ones set out in §2.
+Candidate metrics from benchmarks, papers, or operational practice enter this
+vocabulary under the same admission criteria set out in §2: a metric is
+adopted only when it binds unambiguously to a declared dimension or failure
+class, specifies its evaluation subject and scope rings, and distinguishes a
+property or failure mode not already captured by an existing measure.
 
 ---
 
-## 9.4 Minimum dashboard contract (actionable now)
+## 9.4 Minimum dashboard contract
 
 To make accuracy and reliability claims operational from day one, each
 dashboard panel should publish a minimum set of reporting fields: evaluation
 subject, deployment profile, scope rings, dimension, metric, evaluation
-envelope, agent identity/version, and trust-anchor class. This does not
-prescribe any particular vendor tooling; it defines the semantic contract
-that allows cross-team comparison.
+envelope, agent identity/version, trust-anchor class (declaration and
+establishing party, §7.3), establishing party for the ground truth or
+verdict, and — where deployment is regulated — legal role (for example,
+provider declaration versus deployer operational input) and applicable
+jurisdiction. This does not prescribe any particular vendor tooling; it
+defines the semantic contract that allows cross-team comparison and lets
+regulated declarations be handed to the party they legally bind.
 
 Three deployment profiles should be declared at minimum. An autonomous
 profile is one where the agent or MAS can execute state-changing actions
@@ -86,12 +96,13 @@ profile is one where the agent acts in software delivery workflows and
 rollback and blast-radius controls are mandatory.
 
 Alongside the profile, a minimal set of boundary and security qualifiers
-should be declared: user exposure, distinguishing internal operator only,
-employee-facing, and external user-facing; runtime location, distinguishing
-controlled private environment, managed cloud, and mixed environment; action
-authority, distinguishing read-only, constrained write, and privileged
-write; and trust-anchor mode, distinguishing an authoritative system of
-record that is declared from one that is not.
+should be declared: user exposure, distinguishing internal human operator
+only, employee-facing, and external user-facing; runtime location,
+distinguishing controlled private environment, managed cloud, and mixed
+environment; action authority, distinguishing read-only, constrained write,
+and privileged write; and trust-anchor mode, distinguishing an externally
+established authoritative system of record from a self-nominated or
+undeclared source.
 
 A minimum metric stack follows for each profile, as an initial
 recommendation rather than a fixed standard. For an autonomous profile, this
@@ -103,6 +114,40 @@ means process accuracy, rollback invocation rate, false-positive
 intervention rate, and change-failure-related correction latency. These
 profile stacks are a starting point for interoperable dashboard language;
 thresholds and conformance bars are left to later ARWG deliverables.
+
+Coverage and defect-detection claims need a few more fields, because a
+single percentage does not show its own denominator. This applies where a
+panel or report claims coverage (of scenarios, failure modes, or tests) or
+states how well an evaluation detects seeded defects, as in mutation testing.
+Such a claim should state the counting unit and the declared inventory, the
+subset selected for evaluation, what was actually exercised, and anything
+excluded or unable to complete, with the reason. Items that were not
+exercised are reported as such rather than folded silently into another
+count. Seeded-defect results should at least keep apart the defects that
+were detected, those exercised without being detected, and those never
+exercised. Timeouts, errors, and seeded changes judged equivalent should be
+named separately, with the basis for that judgement, because tools count them
+differently, and each detection should be traceable to the expected result
+(§10) it was checked against. For example, "one of one selected defect
+detected, three further inventoried defects not selected" states its
+denominator, while "100% of defects detected" describes the same run and
+hides what was left unmeasured.
+
+The same denominator discipline applies to operational and benchmark
+outcomes. Planned attempts that did not reach a terminal outcome, runs whose
+verdict could not be graded (for example, due to an evaluator failure or
+unobservable internal delivery), steps left in `outcome_unknown` after a
+crash or lost reply (§8.3), and missing finals must be retained and reported
+explicitly as **unknown** or **unresolved** rather than silently discarded or
+folded into pass or fail counts. Where agent self-reports are tracked
+alongside oracle checks, panels should keep **reported completion** separate
+from **verified task outcome** (§4.1), so that silent failures (§8.4) remain
+visible in the denominator. When verifying real-world side effects against an
+effects ledger (§7.3), report **extra effects** (duplicates,
+`sum(max(observed[k] - expected[k], 0))` across logical effect identities `k`)
+and **missing effects** (losses, `sum(max(expected[k] - observed[k], 0))`) as
+separate quantities so that duplicate and missing effects cannot cancel each
+other out in a net count.
 
 This minimum contract is designed to solve immediate operational pain
 points: incomparable dashboard claims across teams, hidden boundary changes

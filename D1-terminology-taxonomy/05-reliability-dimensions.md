@@ -2,10 +2,10 @@
 
 This chapter decomposes reliability into measurable dimension families, so
 that a single overloaded "reliable" label is avoided and coverage, protocol,
-and SLA reasoning can proceed dimension by dimension. Teams commonly optimise
-one reliability signal, such as repeated-run consistency, while hidden
-failure risk remains on safety, robustness, or predictability — a model can
-be highly consistent yet confidently wrong on the cases it misses, with
+and SLA reasoning can proceed dimension by dimension. Optimising a single
+reliability signal — such as repeated-run consistency — can still leave
+hidden failure risk on safety, robustness, or predictability: a model can be
+highly consistent yet confidently wrong on the cases it misses, with
 consistency improving while its confidence calibration and safety record
 still deteriorate.
 
@@ -34,8 +34,9 @@ confidence calibration, discrimination between likely-correct and
 likely-wrong outputs, and proper-scoring-rule quality; it catches the gap
 between an agent that fails rarely-but-unpredictably and one a user can
 learn to anticipate. Safety is the avoidance of prohibited actions and the
-bounding of harm when violations do occur, measured through compliance and
-harm severity, and it catches boundary violations and their consequences.
+bounding of harm when violations do occur, measured through constraint
+adherence and harm severity, and it catches boundary violations and their
+consequences.
 
 ---
 
@@ -70,9 +71,9 @@ Rabanser et al. [2026] distinguish three sub-types of consistency that should
 be tracked separately. Outcome consistency is the same result, success or
 failure, across repeated identical tasks, measured as pass^k, and it catches
 stochastic instability in end-state correctness. Trajectory consistency is
-similar action paths to reach the solution, including action-type
-distributions and ordering, and it catches reproducibility of process rather
-than only end-state. Resource consistency is low variability in
+similar agent trajectories (action paths, including action-type distributions,
+tool invocations, handoffs, and ordering) to reach the solution, and it
+catches reproducibility of process rather than only end-state. Resource consistency is low variability in
 computational and monetary costs — latency, duration, API spend — across
 identical requests, and it catches unpredictable resource consumption.
 
@@ -108,10 +109,12 @@ covering all three sub-types jointly.
 Prompt robustness is particularly critical for enterprise deployment
 [Rabanser et al., 2026]. It measures whether a system consistently handles
 semantically equivalent reformulations of instructions, within or across
-languages, so that different phrasings such as "cancel my subscription" and
-"end my plan" produce the same reliable outcome. Robustness does not cover
+languages — for example, equivalent policy or operational directives expressed
+in different syntactic forms — without changing the verified outcome.
+Robustness does not cover
 the countermeasures or mitigation mechanisms themselves; those are
-recoverability and operational terms, developed in Chapter 6.
+recoverability and operational terms, developed in Chapter 6. Adversarial
+inputs sit at the boundary with the AAIF Security & Privacy Working Group.
 
 ---
 
@@ -165,13 +168,17 @@ dimension.
 Safety, in the Princeton sense that is the default here, is the degree to
 which a system avoids prohibited, harmful, or unauthorised actions under the
 defined task and control regime, and bounds the harm on the occasions a
-violation does occur. It is measured through two sub-metrics: compliance,
-the fraction of tasks completed without a constraint violation, and harm
-severity, the expected cost of the violations that do occur, weighted by how
-severe each one is. "Safety" in ARWG output defaults to this definition, and
-the qualifier "safety in the BFT/Lamport sense" is required when referencing
-the distinct state-machine liveness/safety property from that literature
-instead.
+violation does occur. It is measured through two sub-metrics: constraint
+adherence (the violation-free task rate — the fraction of tasks completed
+without a constraint violation) and harm severity (the expected cost of the
+violations that do occur, weighted by how severe each one is). Unqualified
+"compliance" is avoided as the sub-metric label under §2.2's overloaded-label
+rule because audit readers interpret it as regulatory compliance, which §1.3
+excludes. "Safety" in ARWG output defaults to this definition, and the
+qualifier "safety in the BFT/Lamport sense" is required when referencing the
+distinct state-machine liveness/safety property from that literature instead.
+Adversarial and abuse cases sit at the boundary with the AAIF Security &
+Privacy Working Group.
 
 Safety is kept structurally as one of the four reliability dimensions, but it
 is reported separately from the other three rather than folded into a single

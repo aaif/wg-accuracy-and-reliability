@@ -4,7 +4,7 @@ This chapter anchors quality claims to world evidence, trust anchors, and
 entity identity, separating reasoning defects from evidence and context
 failures for the attribution work in later chapters.
 
-## 7.1 Purpose of this chapter
+## 7.1 Evidence defects versus reasoning defects
 
 Many failures that look like reasoning defects are actually about evidence:
 whether a claim is tied to a source at all, whether that source is the right
@@ -23,29 +23,46 @@ and the underlying evidence items themselves — the specific facts,
 measurements, or observations cited in support of a conclusion, each with an
 identifiable origin — are what a claim is grounded in or against.
 
-The term carries two senses that must be distinguished in cross-document or
-benchmark claims. In the source sense, grounding asks whether a claim has any
-identifiable evidence anchor at all; a claim with no traceable source is
-ungrounded regardless of whether it happens to be true. In the semantic
-sense, grounding asks whether a claim is faithful to the source it cites; a
-claim can be anchored to a real source and still misrepresent what that
-source says. A claim can fail the source sense, the semantic sense, or both,
-and the two failures call for different fixes — a retrieval or citation fix
-for the first, a faithfulness or reasoning fix for the second — so a claim
-about "grounding" should generally specify which sense is meant.
+The term carries three axes that must be distinguished in cross-document or
+benchmark claims. In the *source* (anchored) axis, grounding asks whether a
+claim has any identifiable evidence anchor at all; a claim with no traceable
+source is ungrounded regardless of whether it happens to be true. In the
+*semantic* (faithful) axis, grounding asks whether a claim is faithful to the
+source it cites; a claim can be anchored to a real source and still
+misrepresent what that source says. In the *independence* (established) axis,
+grounding asks whether the anchor's existence and authority were established
+independently of the claimant; this is what separates a real anchor from a
+fabricated citation, which can satisfy the source axis by naming a source and
+even restate an unrelated document without supporting the claim. A claim can
+fail on any of these three axes, and each calls for a different fix — a
+retrieval or citation fix for the first, a faithfulness or reasoning fix for
+the second, and independent anchor verification for the third — so a claim
+about "grounding" should specify which axis is meant.
 
 ## 7.3 Trust anchors
 
 A trust anchor is an authoritative data source, service, or verification rule
 against which an agent output can be checked for high-stakes tasks — an
 authoritative system of record, rather than a source that merely happens to
-be retrieved. Declaring which trust anchor, if any, backs a claim is part of
-the deployment boundary declaration (§3.5) and the minimum dashboard contract
-(§9.4): a claim with no declared trust anchor and a claim checked against a
-declared authoritative system of record carry different evidentiary weight,
-even when their surface confidence looks the same. Detailed trust-anchor
-protocols are deferred to later, implementation-focused work; this chapter
-fixes the concept and its role in evidence claims.
+be retrieved. A trust-anchor record has two distinct parts: the *declaration*
+(which authoritative source or verification rule is named) and the
+*establishing party* (who established that authority — an independent
+external party versus self-nomination by the evaluated agent or deployment).
+Declaring both parts belongs in the deployment boundary declaration (§3.5)
+and the minimum dashboard contract (§9.4): a claim backed by an externally
+established authoritative system of record and a claim whose deployment
+nominated itself as its own authority are different evidentiary objects, and
+that difference is not recoverable downstream once the record is written.
+Similarly, companion evidence used to verify a claim must be bound to
+independently acquired run, task, and submission identity with explicit host
+trust boundaries; an integrity hash or trace digest alone does not
+authenticate the establishing host. For state-changing tasks, an
+**effects ledger** — an authoritative record or count of committed real-world
+effects (§3.2) maintained in the system of record — serves as the trust
+anchor against which an agent's reported completion and side effects are
+verified. Detailed trust-anchor protocols are
+deferred to later, implementation-focused work; this chapter fixes the
+concept and its role in evidence claims.
 
 ## 7.4 Entity resolution
 
@@ -68,17 +85,25 @@ ungrounded claim, but addressing one does not address the other.
 ### Entity resolution with permanent, authoritative identifiers
 
 Entity resolution failures are particularly acute when agents must identify
-real-world entities — companies, people, legal entities, places — across
-documents and systems with no stable, authoritative identifier. Correctly
-identifying a company, person, or place referred to in a document, whether
-legal, regulatory, or web-sourced, is problematic in practice and gives rise
-to hallucinations; the underlying fix is for these entity types to be
-identified with permanent IDs of some sort, with agents using those IDs on a
-permanent basis.
+real-world entities — companies, legal entities, places, and natural persons
+— across documents and systems with no stable, authoritative identifier.
+Correctly identifying a company, counterparty, or place referred to in a
+legal, regulatory, or web-sourced document is problematic in practice and
+gives rise to entity-resolution errors; for *legal entities* (such as
+companies, organisations, and financial counterparties), the underlying fix
+is to identify them with permanent, authoritative identifiers — such as the
+Legal Entity Identifier (LEI) — and require agents to resolve and reference
+those IDs consistently. For *natural persons*, permanent identifiers are
+personal data and national identification numbers are restricted by statute
+across multiple jurisdictions (for example, GDPR Article 87 leaves national
+identification numbers to Member State law, and jurisdictions such as Korea
+and Japan restrict them under dedicated statutes); person-level identifier
+design is therefore jurisdiction-gated and must follow applicable privacy
+and data-protection law rather than assuming a universal permanent ID.
 
 Several ecosystem initiatives are relevant here. Authoritative identifier
-registries, such as company, legal-entity, and person authority files, are
-open systems of permanent IDs that can serve as grounding anchors for entity
+registries, such as legal-entity and organisational authority files, are open
+systems of permanent IDs that can serve as grounding anchors for entity
 claims in enterprise contexts. The FINOS LF project (finos.org) maintains
 open source financial data standards relevant to entity resolution in
 financial workflows, and the Open Banking Standards in Europe define
@@ -102,7 +127,15 @@ longer accurate with respect to the real world at the time of the agent's
 reasoning. It is a failure term that does not require a qualifier.
 
 Stale source names a temporal grounding failure: the source was authorised
-and valid at some earlier time but is no longer reliable. It is distinct from
+and valid at some earlier time but is no longer reliable. It is not only a
+property of the source index, however — it is also a property of
+establishment over time: a source valid at an earlier establishment time and
+relied on later without re-verification represents a divergence between what
+was established and what is currently observed, making it a reconciliation
+failure as well as an indexing one. Carrying the establishment time and any
+re-verification event on the evidence record gives Chapter 8 a firmer
+attribution anchor, locating the failure at the re-check step rather than
+only in the source itself. It is distinct from
 a missing source, where the required evidence was never retrieved (a spatial
 gap); from a wrong source, where the retrieved source does not pertain to the
 claim (an entity resolution or retrieval failure); and from a corrupted
@@ -114,30 +147,19 @@ this scope.
 
 ## 7.6 Unsupported claim
 
-An unsupported claim is an output claim for which no identifiable evidence
-source can be traced, regardless of whether the claim happens to be
-factually correct. It is a failure term that does not require a qualifier.
+An unsupported claim is an output claim for which no identifiable,
+independently established evidence source can be traced, regardless of
+whether the claim happens to be factually correct. It is a failure term that
+does not require a qualifier.
 
-An unsupported claim is a source grounding failure that produces an output
-without any evidence anchor, and it is the most precise available subtype for
+An unsupported claim fails the source or independence axis of grounding
+(§7.2) — either emitting an output with no evidence anchor at all, or citing
+a fabricated or self-nominated reference whose authority was never
+independently established. It is the most precise available subtype for
 what is colloquially called "hallucination" when the complaint is about
-lacking evidence rather than about wrong reasoning. Unsupported claim is a
-subtype of the broad hallucination symptom category; "hallucination" is
-required to carry a subtype in all technical contexts, and unsupported claim
-is the preferred term specifically when the grounding evidence is absent.
-Chapter 8 develops the full treatment of hallucination and its subtypes.
-
----
-
-## 7.7 Decision status for these terms
-
-The chapter-level decision is stable for this publication cycle. Grounding is
-adopted with a dual sense and must be qualified in cross-document or
-benchmark claims. Trust anchors are adopted as a design property. Entity
-resolution is adopted as a distinct attribution concept, explicitly separated
-from grounding. Stale source is adopted as a standalone failure term.
-Unsupported claim is adopted as a hallucination subtype and remains the
-preferred term when the evidence anchor is missing.
-
-No unresolved blocking issue remains in this chapter; remaining refinements
-are editorial and can be handled in normal revision flow.
+lacking independent evidence rather than about wrong reasoning. Unsupported
+claim is a subtype of the broad hallucination symptom category;
+"hallucination" is required to carry a subtype in all technical contexts, and
+unsupported claim is the preferred term specifically when an independently
+established evidence anchor is absent. Chapter 8 develops the full treatment
+of hallucination and its subtypes.

@@ -3,7 +3,10 @@
 **Working Group**: AAIF Accuracy & Reliability Working Group (ARWG)  
 **Type**: Informational → Living Document  
 **Depends on**: nothing — root dependency  
-**Status**: v1.0.0-rc
+**Status**: v1.0.0  
+**Authors & Editors**: Jordan Augé (Cisco), Casper Nielsen (Diagrid)  
+**Contributors (ARWG)**: Brian Malone (BrightQuery), Edward Wertz (Hashgraph), Jessie Zhang (Autodesk), Liang Rao (Tubban Technologies), Matt O'Shaughnessy (Center for Democracy & Technology), Matthew Khouzam (Ericsson), Nicolas Bonnet (Autodesk), Pramod Begur Nagaraj (LinkedIn), Robert Bischof (SAP), Sanjeev Suresh (Uber), Wojciech Błaszak (Golf)  
+**Acknowledgements (external reviewers)**: Adora Nwodo (`@AdoraNwodo`), Anoshan Jayahanthan (WSO2, `@AnoshanJ`), Empire Labs (`@narko4u`), Jay Prajapat (`@jayy-prajapat`), Junjie Bu (Google, `@mindpower`), `@Rul1an` (Ignite Group), Sean M (UnGovr.org, `@smcd`)
 
 ---
 
@@ -27,8 +30,8 @@ deployment thresholds, and implementation playbooks are outside scope.
 | [00-taxonomy-architecture.md](00-taxonomy-architecture.md) | §0 | Master skeleton — system under study, layers |
 | [01-purpose-and-scope.md](01-purpose-and-scope.md) | §1 | Purpose, scope, out-of-scope (no benchmarks) |
 | [02-design-principles.md](02-design-principles.md) | §2 | Admission criteria, layered categories |
-| [04-system-boundaries.md](04-system-boundaries.md) | §3 | Agent, MAS, workflow, rings, tools, envelope |
-| [03-core-concepts.md](03-core-concepts.md) | §4 | Accuracy, reliability, failure classes |
+| [03-system-boundaries.md](03-system-boundaries.md) | §3 | Agent, MAS, workflow, rings, tools, envelope |
+| [04-core-concepts.md](04-core-concepts.md) | §4 | Accuracy, reliability, failure classes |
 | [05-reliability-dimensions.md](05-reliability-dimensions.md) | §5 | Consistency, robustness, predictability, safety |
 | [06-operational-governance.md](06-operational-governance.md) | §6 | Identity, traceability, recoverability |
 | [07-grounding-evidence-terms.md](07-grounding-evidence-terms.md) | §7 | Grounding, trust anchors, evidence |
@@ -36,8 +39,4 @@ deployment thresholds, and implementation playbooks are outside scope.
 | [09-metrics-measurement.md](09-metrics-measurement.md) | §9 | Metrics — layer 3; scope-dependent quantifiers |
 | [10-evaluation-ecosystem.md](10-evaluation-ecosystem.md) | §10 | Benchmarks, scenarios, harness vocabulary — layer 6 |
 | [11-response-correction.md](11-response-correction.md) | §11 | Reliability by design; correction mechanisms — layer 5 |
-
-Chapters 12 and beyond (conflict resolution, glossary, open issues, change
-log, and cross-links to problem statements and use cases) are working
-material not yet part of the published build, and are intentionally left out
-of this table until they're ready to publish.
+| [references.md](references.md) | — | Primary literature, standards, and regulatory references |

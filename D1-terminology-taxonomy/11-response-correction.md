@@ -2,48 +2,45 @@
 
 This chapter closes the methodology by defining preventive and corrective
 response terms that operationalise reliability by design and complete the
-failure-to-remediation loop. Teams often detect failures but lack a shared
-lifecycle for containment, safe degradation, attribution, and iterative
-correction across design-time and runtime layers: when an external policy
-service fails during an autonomous run, a robust response is not to
-"continue normally," but to contain the situation first — abstain, fall
-back, or hand off to a human — and only then attribute the cause and retry
-under control.
+failure-to-remediation loop. Detecting a failure without a shared lifecycle
+for containment, safe degradation, attribution, and iterative correction
+leaves recovery ad hoc across design-time and runtime layers: when an
+external policy service fails during an autonomous run, a bounded response
+contains the impact first — abstaining, falling back, or handing off to a
+human — and only then attributes the cause and retries under control.
 
-## 11.1 What this chapter covers
+## 11.1 Prevention and correction
 
 Response vocabulary names how systems prevent failures, through reliability
 by design, and how they react after detection, through correction
 mechanisms; together these form the response layer of the taxonomy.
-Reliability-by-design patterns are upstream measures that reduce failure
-before commit, such as a verification loop, proactive grounding, a policy
-gate, or specification validation. Correction mechanisms are defined
-reactions after failure or suspicion, such as retry, escalation,
-human-in-the-loop, rollback, compensation, or a circuit breaker.
+Reliability-by-design patterns are upstream measures that prevent or bound
+failure before commit, spanning three distinct enforcement mechanisms:
+*deterministic boundary enforcement* outside the model (schema and formula
+invariants, role-scoped write boundaries, isolated working branches, workflow
+approval gates, and external verification loops), *epistemic verification
+gates* (checking semantic assumptions or cross-branch coherence that
+structural rules cannot detect, §8.3), and *prompt-level guardrails* (which
+guide model behaviour but do not replace boundary enforcement). Correction
+mechanisms are defined
+reactions after failure or suspicion, organised into three categories:
+*autonomous correction* (bounded retry, re-grounding, re-planning,
+self-verification, abstention), *resilience patterns* (circuit breaker,
+fallback model or tool, safe degradation, checkpoint restore, rollback,
+compensation), and *human intervention* (escalation, human-in-the-loop
+approval, full handoff), governed by explicit autonomy bounds that determine
+when the system must halt and escalate.
 
 Recoverability (§6) is an operational property, not a fifth reliability
 dimension: it describes whether the system can detect, bound, and exit fault
 states, while correction mechanisms are how recoverability is exercised in
-practice.
+practice. Throughout this chapter, definitions remain implementation-neutral:
+event schemas, transport formats, and orchestration wire protocols are out of
+scope.
 
 ---
 
-## 11.2 Boundary of this chapter
-
-This chapter defines what correction terms mean and how they relate to
-reliability and recoverability. It does not prescribe implementation-specific
-event schemas, transport formats, or orchestration protocol details.
-
----
-
-## 11.3 Canonical terms
-
-Normative definitions for this publication scope are maintained in this
-chapter set. Admission follows the same criteria set out in §2.
-
----
-
-## 11.4 Closing the loop
+## 11.2 Closing the loop
 
 The preceding chapters fix a usable boundary between definition and
 implementation: what is meant by evaluation subject, accuracy, reliability,
@@ -58,7 +55,7 @@ This vocabulary does not prescribe implementation platforms or compliance
 policy. Its role is to provide the common language required to make later
 guidance and specifications precise, comparable, and auditable.
 
-## 11.5 Action points by persona (usable now)
+## 11.3 Operational adoption by role
 
 Several actions can be taken immediately by partners using this taxonomy.
 Evaluation and benchmark teams can attach the full reporting field set —
@@ -78,9 +75,13 @@ failures.
 Release and operations teams can include a release accuracy-and-reliability
 card in change approval, declaring the deployment profile (autonomous,
 copilot, or CI/CD automation), the action authority (read, constrained
-write, or privileged write), the trust-anchor mode, and the profile-specific
-metric family, and can block promotion when profile or boundary declarations
-are missing, even when headline accuracy looks strong.
+write, or privileged write), the trust-anchor declaration and establishing
+party (§7.3), the profile-specific metric family, and — where regulated —
+the legal role (for example, provider declaration accompanying instructions
+of use versus deployer operational input, such as under EU AI Act Articles
+13 and 15) and applicable jurisdiction, and can block promotion when profile
+or boundary declarations are missing, even when headline accuracy looks
+strong.
 
 Security and governance teams can require evidence-linked claims, explicit
 user-exposure classification, and traceability to the evaluated
@@ -98,22 +99,19 @@ Together, these actions reduce ambiguity immediately, while detailed
 thresholds, conformance suites, and platform-specific implementation
 guidance are left for later work.
 
-## 11.6 What comes next
+## 11.4 What comes next
 
-This chapter set provides the taxonomy contract; subsequent work
-operationalises it. Reliability-by-design implementation guidance,
-a quality standard with thresholds and formal criteria, a corrective action
-framework with escalation semantics, and an evaluation and conformance
-methodology are all planned as follow-on deliverables. This sequencing keeps
-the present scope focused while still giving partners concrete day-one
-value: a minimal adoption pack limited to four artifacts — an
-accuracy-and-reliability claim field card, a deployment profile sheet, a
-release boundary declaration checklist, and a dashboard semantic mapping.
-Everything beyond this pack — thresholds, conformance suites, implementation
-playbooks, and runtime-level recovery specifications — is intentionally
-deferred to that later work.
+This document establishes the terminology contract for ARWG; subsequent
+deliverables operationalise it. D2 surveys existing benchmarks and identifies
+gaps against these dimensions and failure surfaces; D3 documents
+reliability-by-design architectural patterns; D4 specifies evaluation
+methods, objectives, error budgets, and quality thresholds; D5 specifies the
+corrective action framework, autonomy bounds, and escalation handoffs; and D6
+provides conformance and validation guidance. Thresholds, conformance suites,
+and runtime-level recovery specifications are intentionally left to those
+deliverables.
 
-## 11.7 Failure lifecycle and response lifecycle
+## 11.5 Failure lifecycle and response lifecycle
 
 Chapter 8 already defines failure vocabulary and attribution evidence
 requirements. Operationally, those definitions map onto a practical
@@ -136,7 +134,7 @@ This lifecycle is broader than "debugging failures": it supports safe
 degradation and controlled operation whenever uncertainty or external
 dependency risk remains.
 
-## 11.8 Accuracy-and-reliability design space and landscape framing
+## 11.6 Accuracy-and-reliability design space and landscape framing
 
 Accuracy and reliability work is not only failure handling. It is the
 combined coverage of failure-mode span — how well reasoning, infrastructure,
@@ -173,3 +171,18 @@ The cross-WG handoff that follows from this framing stays fixed: ARWG
 defines what is named and measured, Observability defines trace mechanics,
 Identity and Trust defines identity and trust-anchor standards, and Security
 and Privacy defines controls for exposed or privileged contexts.
+
+## 11.7 Conclusion
+
+Accuracy and reliability claims for agentic systems become comparable and
+actionable only when four separations hold: the evaluation subject and its
+data-authority boundaries (§3) are declared before any score is quoted;
+single-run verified accuracy is kept distinct from multi-condition
+reliability and its four dimensions (§4–§5), with safety reported separately;
+observed symptoms, grounding evidence, and unattributed or unresolved states
+are kept separate from reconstructed root causes (§6–§8); and metrics,
+evaluation artefacts, and preventive or corrective responses (§9–§11) bind
+explicitly to those terms rather than substituting for them. Together with
+the AAIF Agentic AI Taxonomy, this vocabulary gives benchmark authors,
+runtime engineers, and downstream ARWG deliverables (D2–D6) a shared,
+vendor-neutral foundation.
