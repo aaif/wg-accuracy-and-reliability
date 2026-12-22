@@ -44,6 +44,16 @@ This is a normative reference, not a tutorial or a survey: it defines terms,
 boundaries, qualifier rules, and category structure, and does not prescribe
 adoption programmes, procurement framing, or deployment playbooks.
 
+This vocabulary aligns with the cross-WG AAIF Agentic AI Taxonomy
+(`ws-taxonomy-landscape`). Universal terms defined across AAIF working groups
+— including agent, agentic model, harness, agentic workflow, orchestration,
+context assembly, agent trajectory, handoff, delegation, determinism,
+reversibility, traceability, accountability, guardrail, and attestation — are
+used consistently with that shared taxonomy, while this document provides the
+normative ARWG definitions, sub-types, and qualifier rules for accuracy,
+reliability, its four dimensions, recoverability, grounding, and failure
+attribution.
+
 ---
 
 ## 1.2 In scope
@@ -107,46 +117,32 @@ This vocabulary is written for authors and reviewers who need a stable
 reference to cite normatively, for practitioners evaluating or deploying
 multi-agent systems who need a working vocabulary for describing failures,
 measurements, and design properties, and for benchmark and tool authors who
-need to align their metric names and definitions with ARWG usage.
+need to align their metric names and definitions with ARWG usage. It also
+serves the legal and governance roles that rely on accuracy and reliability
+declarations — notably providers (who supply and declare system properties),
+deployers (who consume those declarations and operate systems in context),
+and affected persons (whose rights or decisions depend on agent outputs, such
+as under EU AI Act Article 86).
+
+A terminology conflict note applies to the word "operator." In operational
+and SRE usage, "operator" refers to the on-call human or site-reliability
+owner. In statutory frameworks such as the EU AI Act (Article 3(8)), however,
+"operator" is a legal umbrella term covering a provider, product manufacturer,
+deployer, authorised representative, importer, or distributor. To avoid
+conflating the two, this document uses *human operator* or *operations team*
+for the operational role and names *provider* and *deployer* explicitly where
+legal or governance roles are meant.
 
 It is not primarily addressed to audiences seeking procurement or
 policy-positioning narrative, nor to audiences seeking new benchmark design
-methods beyond terminology scope.
-
-This vocabulary can also be put to immediate, day-one use by each of these
-audiences without waiting for later deliverables. Evaluation and benchmark
-authors can use the subject, dimension, failure
-class, and envelope labels defined here so that results remain comparable
-across frameworks; the immediate action available to them is to reject
-summaries that preserve scores but omit subject or envelope declarations.
-Platform and runtime teams can use the subject and boundary terms to separate
-attribution before remediation, applying the attribution order — infra, then
-agent, then world, then recovery — before choosing retries, fallbacks, or
-rollbacks.
-
-Product and engineering managers can use the qualifiers defined here to
-prevent ambiguous quality claims in release reviews, requiring
-profile-specific indicators and a single stable metric dictionary per
-deployment profile. Security, risk, and governance stakeholders can require
-traceable claims tied to versioned identity, trust-anchor declaration, and
-explicit user-exposure scope, treating missing provenance or exposure metadata
-as governance exceptions rather than model-quality exceptions. Observability
-partners can use the metric and failure vocabulary as dashboard semantics
-while trace mechanics remain in Observability WG scope, enforcing a stable
-semantic mapping so trend lines do not silently change meaning.
+methods beyond terminology scope. Concrete actions for each persona —
+evaluation teams, platform engineers, release teams, security and governance
+reviewers, and product owners — are consolidated in §11.3 once the full
+vocabulary has been introduced.
 
 ---
 
-## 1.5 Internal consistency rule
-
-Canonical definitions are maintained in this chapter set alone. When a term
-needs to change, the change is made directly in the chapter where the term is
-defined, and any other chapter that relies on that term is updated in the same
-revision so the published set never disagrees with itself.
-
----
-
-## 1.6 Why this vocabulary is needed
+## 1.5 Why this vocabulary is needed
 
 Agentic AI systems introduce a class of failures that existing vocabulary from
 machine learning, distributed systems, and SRE does not cleanly address. Three

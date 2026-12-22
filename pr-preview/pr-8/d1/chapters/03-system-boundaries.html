@@ -40,27 +40,31 @@ and Object of Evaluation</h1>
 that must precede any score interpretation, so that claims can
 distinguish model, agent, MAS, and workflow outcomes without
 ambiguity.</p>
-<h2 id="41-objects-of-evaluation">4.1 Objects of evaluation</h2>
+<h2 id="31-objects-of-evaluation">3.1 Objects of evaluation</h2>
 <p>Accuracy and reliability claims can apply to four distinct objects,
 and a claim must state which object is being evaluated — an unqualified
-claim is ambiguous. A model is a single LLM or ML model component,
-evaluated in isolation with fixed inputs; its boundary is the input and
-output of one inference call. An agent is a model with context assembly
-logic, tool integrations, memory, and a prompt chain, evaluated as a
-single unit; its boundary is the agent session, including any external
-tool calls made for one task. A MAS, or multi-agent system, is a
-networked composition of agents that exchange messages and collaborate
-on tasks; its boundary is the orchestration for one task or session,
-including inter-agent communication. A workflow/pipeline is a
-deterministic or semi-deterministic process that includes agents
-alongside non-LLM components such as databases, APIs, and rule engines;
-its boundary is the end-to-end process, with accuracy judged on final
-outputs.</p>
+claim is ambiguous. A model (or agentic model in the AAIF general
+taxonomy) is a single LLM or learned model component, evaluated in
+isolation with fixed inputs; its boundary is the input and output of one
+inference call, distinct from the inference runtime and the harness (the
+software control layer between model and external world). An agent is an
+autonomous or semi-autonomous software unit combining a model with its
+harness — context assembly logic, tool integrations, memory, and prompt
+chain — evaluated as a single unit; its boundary is the agent session,
+including any external tool calls made for one task. A MAS, or
+multi-agent system, is a networked composition of agents that exchange
+messages and collaborate on tasks; its boundary is the orchestration for
+one task or session, including inter-agent communication. A
+workflow/pipeline (or agentic workflow) is a deterministic or
+semi-deterministic progression of activities toward a goal that includes
+agents alongside non-LLM components such as databases, APIs, and rule
+engines; its boundary is the end-to-end process, with accuracy judged on
+final outputs.</p>
 <p>The object must be declared before an accuracy or reliability claim
 is stated. A claim that "the system has 95% accuracy" with no declared
 object is uninterpretable.</p>
 <hr />
-<h2 id="42-agent-boundary-definition">4.2 Agent boundary definition</h2>
+<h2 id="32-agent-boundary-definition">3.2 Agent boundary definition</h2>
 <p>The agent boundary is the point at which external infrastructure
 interacts with agent-internal state. This boundary is necessary to
 separate failures that occur because the agent's context assembly or
@@ -74,12 +78,34 @@ correctly.</p>
 contribute to the agent's decision process as context (as opposed to
 tools the agent can act through), and its dependencies on external
 systems such as APIs, knowledge bases, and memories. A MAS boundary
-includes the agents that constitute it, as well as any service
-instrumental to its operation, such as communication and coordination
-systems. As a consequence, an agent carries important requirements on
-the infrastructure it runs on.</p>
+includes the agents that constitute it, any shared structured state they
+read or edit (such as a shared data model, ledger, or knowledge graph),
+and any service instrumental to its operation, such as communication and
+coordination systems. As a consequence, an agent carries important
+requirements on the infrastructure it runs on.</p>
+<p>Declaring the boundary also establishes <strong>roles and data
+authority</strong> — which participant is authoritative for which state.
+The model proposes reasoning steps and actions; the harness and
+execution runtime mediate tool calls, context assembly, and intermediate
+state transitions; and the external system of record or trust anchor
+(§7.3) is authoritative for committed business effects and ground truth.
+An agent's own trace or completion message is therefore evidence of what
+it attempted or reported, not authoritative proof of what committed in
+the outside world.</p>
+<p>To keep execution and side-effect claims unambiguous across runtimes
+and benchmarks, five boundary units are canonical: a
+<strong>run</strong> is one agent execution from request to terminal
+outcome, carrying a stable identifier (<code>run_id</code>) that
+outlives any single process; a <strong>worker</strong> is the operating
+system process or container currently driving a run; a
+<strong>turn</strong> is one user input together with the agent's work
+until it replies or waits; a <strong>step</strong> is one external
+boundary interaction (a model call, tool call, human wait, peer message,
+or timer); and an <strong>effect</strong> is a real-world state change
+performed outside the agent (such as issuing a refund, writing a
+database record, or sending an external message).</p>
 <hr />
-<h2 id="43-agent-reliability-vs-infrastructure-reliability">4.3 Agent
+<h2 id="33-agent-reliability-vs-infrastructure-reliability">3.3 Agent
 reliability vs infrastructure reliability</h2>
 <p>Agent reliability and infrastructure reliability are distinct
 properties at different layers of the system, and conflating them
@@ -98,7 +124,7 @@ Princeton-style definition covering four dimensions of output quality.
 When infrastructure availability or platform uptime is meant instead,
 the term infrastructure reliability must be used.</p>
 <hr />
-<h2 id="44-why-infrastructure-failures-affect-agent-accuracy">4.4 Why
+<h2 id="34-why-infrastructure-failures-affect-agent-accuracy">3.4 Why
 infrastructure failures affect agent accuracy</h2>
 <p>Infrastructure failures can cause agent accuracy to degrade even when
 the agent's cognitive logic is correct, which is why establishing and
@@ -112,7 +138,7 @@ failure, not cognitive failure — infrastructure health must be
 established before a failure is attributed to agent reliability or
 cognitive quality.</p>
 <hr />
-<h2 id="45-deployment-boundary-declaration-minimum">4.5 Deployment
+<h2 id="35-deployment-boundary-declaration-minimum">3.5 Deployment
 boundary declaration (minimum)</h2>
 <p>For production-relevant accuracy and reliability reporting, each
 claim should also declare whether agents are directly exposed to end
@@ -122,16 +148,20 @@ and whether actions are read-only, constrained write, or privileged
 write. These declarations do not replace metrics; they define the
 boundary conditions under which metrics are interpretable.</p>
 <hr />
-<h2 id="46-failure-surface-immediately-after-boundary-declaration">4.6
+<h2 id="36-failure-surface-immediately-after-boundary-declaration">3.6
 Failure surface immediately after boundary declaration</h2>
 <p>Once boundaries are declared, the next step is to classify what can
 fail on the external surface versus the internal surface. The external
 failure surface, outside the evaluated agent or MAS logic, covers
 infrastructure and dependency faults such as API unavailability, stale
-indexes, message loss, policy-service failures, and trust-anchor
-inconsistencies. The internal failure surface, inside the evaluated
-subject, covers reasoning defects, context assembly errors, tool misuse,
-delegation-chain issues, and recovery-policy misconfiguration.</p>
+indexes, message loss, policy-service failures, trust-anchor
+inconsistencies, and opaque interface behaviours — including silent
+truncation of bounded responses, silent fallback values masking upstream
+errors, and ambiguous post-commit timeouts where a tool call may have
+succeeded even though its response was lost. The internal failure
+surface, inside the evaluated subject, covers reasoning defects, context
+assembly errors, tool misuse, delegation-chain issues, and
+recovery-policy misconfiguration.</p>
 <p>The governing rule is manifestation-first: symptoms are captured as
 observed — wrong output, unsafe action, silent failure, unstable
 trajectory, cost spikes — before root causes are reconstructed using the

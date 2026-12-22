@@ -13,7 +13,7 @@ system can be accurate on one run and still unreliable under repetition, and
 the distinction below is what keeps that from being summarised as a single,
 undifferentiated score.
 
-## 3.0 Evaluation subjects
+## 4.0 Evaluation subjects
 
 The concepts in this chapter apply to two classes of evaluation subject, both
 introduced here with their exact boundaries fixed in Chapter 3. An agent is a
@@ -32,30 +32,36 @@ subjects.
 
 ---
 
-## 3.1 Accuracy
+## 4.1 Accuracy
 
-Accuracy is the degree to which an agent or MAS produces the correct result
-for a task instance under a specified evaluation setup. It is an outcome
-concept: it answers whether the agent or MAS produced the correct answer on
-this run.
+Accuracy is the degree to which an agent, multi-agent system, or workflow
+produces the correct result for a task on a single run, judged against a
+declared correctness criterion. It is an outcome concept: it answers whether
+the evaluated subject produced the correct result on this run. Accuracy may
+be declared as *outcome accuracy* (the verified task result or final state),
+*action accuracy* (the tools, steps, and parameters used), or both.
 
-Three properties follow from this definition. Accuracy is task-relative: it
+Four properties follow from this definition. Accuracy is task-relative: it
 is always measured against a task-specific expected result — a ground-truth
 annotation, a deterministic final-state check, or a benchmark-specific
 criterion — so there is no universal accuracy scalar. It is run-relative: it
 describes what happened on a given run or task instance, not what happens
-across runs, which is the concern of reliability instead. And its scope must
-be declared: accuracy applies to an agent or to a MAS as a whole, and a
-correct final output from a MAS that produced wrong intermediate artefacts
+across runs, which is the concern of reliability instead. Its scope must be
+declared: accuracy applies to an agent, a MAS, or a workflow as a whole, and
+a correct final output from a MAS that produced wrong intermediate artefacts
 still counts as correct if only the final output is evaluated, provided the
-scope — agent or MAS — is stated.
+scope is stated. Finally, a **verified task outcome** is distinct from
+**reported completion**: an agent's completion claim, a syntactically valid
+tool response, or a clean trace does not establish task accuracy unless the
+result is verified against independent reference data, an authoritative
+system of record, or declared acceptance criteria.
 
 Accuracy does not cover run-to-run stability, uptime, provenance, or trust
 judgments; those concerns belong elsewhere in this vocabulary. The benchmarks
 most relevant for grounding the definition are Tau-Bench, Terminal-Bench, and
 SWE-Bench.
 
-### 3.1.1 Grounding accuracy in benchmark practice
+### 4.1.1 Grounding accuracy in benchmark practice
 
 The most principled way to operationalise accuracy is to examine how it is
 defined across widely used benchmarks: Tau-Bench, Terminal-Bench, and
@@ -68,7 +74,7 @@ the evaluation checks whether the final state is correct [Yao et al., 2024].
 This operationalisation makes accuracy concrete and reproducible without
 relying on an LLM acting as judge.
 
-### 3.1.2 A-priori correctness and offline evaluation
+### 4.1.2 A-priori correctness and offline evaluation
 
 For offline evaluation settings, the concept of a-priori correctness deserves
 consideration. An offline evaluator does not have access to the totality of
@@ -81,7 +87,11 @@ here means correct with respect to the evaluation criterion specified in the
 evaluation setup. Claims about real-world factual correctness require
 explicit qualification, distinguishing a-priori correct (correct given the
 pre-specified annotation) from contextually correct (correct given the
-user's full context at inference time).
+user's full context at inference time). Likewise, when user intent is
+materially ambiguous and has not been established in prior context, an output
+that happens to match one interpretation by guessing is not evidence of
+established intent satisfaction; evaluation must distinguish resolved intent
+from ungrounded guesses.
 
 This distinction is directly relevant to benchmark validity: a system can
 score 95% accuracy on an offline benchmark while producing outputs that are
@@ -89,15 +99,18 @@ contextually wrong for the specific user in production.
 
 ---
 
-## 3.2 Reliability
+## 4.2 Reliability
 
 Reliability — agent reliability, the working default in this vocabulary — is
-the degree to which an agent or MAS preserves correct behaviour across
-repeated runs and relevant condition changes within a defined operating
-envelope. Where accuracy is an outcome concept, reliability is a variation
-concept: it answers whether the system consistently produces correct answers
-across the full distribution of conditions, including multiple runs,
+the degree to which an agent or MAS keeps producing correct results across
+repeated runs and across changes in operating conditions within a declared
+operating envelope. Where accuracy is an outcome concept, reliability is a
+variation concept: it answers whether the system consistently produces correct
+answers across the full distribution of conditions, including multiple runs,
 paraphrased inputs, partial failures, and adversarial perturbations.
+Determinism (§6.2) is neither required nor sufficient for reliability: a
+deterministic system can fail reliably on every run, while a stochastic system
+can achieve high reliability within its declared envelope.
 
 Three properties follow. Reliability is envelope-relative: it is always
 measured with respect to a defined set of conditions — run count,
@@ -148,7 +161,7 @@ silently into an existing dimension.
 
 ---
 
-## 3.3 Accuracy and reliability as orthogonal concepts
+## 4.3 Accuracy and reliability as orthogonal concepts
 
 Accuracy and reliability are orthogonal: each answers a different evaluation
 question and can fail independently of the other. A system can have high
@@ -165,7 +178,7 @@ raising pass^k, a reliability measure, at the same rate.
 
 ---
 
-## 3.4 Operational dependency
+## 4.4 Operational dependency
 
 While orthogonal as concepts, accuracy and reliability are not operationally
 independent in a deployed system. Realised accuracy depends on a reliability
@@ -184,7 +197,7 @@ while still modelling the operational properties that affect them.
 
 ---
 
-## 3.5 A three-class taxonomy of failures
+## 4.5 A three-class taxonomy of failures
 
 Failures across all taxonomies — MAST, Rabanser et al.'s reliability study,
 and BFT literature — organise naturally into three classes that differ in

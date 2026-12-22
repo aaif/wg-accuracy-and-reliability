@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>References</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <link rel="stylesheet" href="../assets/d1.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">References</h1>
+</header>
+<p><a href="../index.html">Back to D1 index</a> | <a
+href="../toc.html">ToC</a> | <a href="../d1-single-page.html">Single
+page</a></p>
+<h1 id="references">References</h1>
+<p>Citations in this deliverable use author-year format
+(<code>[Author et al., Year]</code>).</p>
+<h2 id="primary-literature">Primary literature</h2>
+<p><strong>[Berdoz et al., 2026]</strong><br />
+Berdoz, A., Rugli, C., and Wattenhofer, R.<br />
+<em>Can AI Agents Agree?</em><br />
+ETH Zürich. arXiv:2603.01213, 2026.</p>
+<blockquote>
+<p>Analysis of Byzantine consensus in LLM agent groups, showing that
+valid agreement fails even in benign settings and that the dominant
+failure mode is loss of liveness rather than convergence to a corrupted
+value. Cited in §5.3 for the BFT agreement qualifier distinction.</p>
+</blockquote>
+<p><strong>[Beyer et al., 2016]</strong><br />
+Beyer, B., Jones, C., Petoff, J., and Murphy, N. R. (eds.)<br />
+<em>Site Reliability Engineering: How Google Runs Production
+Systems.</em><br />
+O'Reilly Media, 2016. ISBN 978-1-4919-2912-4.</p>
+<blockquote>
+<p>Primary reference for infrastructure-first reliability usage (uptime,
+fault recovery, delivery guarantees), contrasted with agent output
+reliability. Cited in §4.2.</p>
+</blockquote>
+<p><strong>[Cemri et al., 2025]</strong><br />
+Cemri, M., Pan, L., Yang, S., et al.<br />
+<em>Why Do Multi-Agent LLM Systems Fail?</em><br />
+UC Berkeley. arXiv:2503.13657, 2025.</p>
+<blockquote>
+<p>Source of the Multi-Agent System Failure Taxonomy (MAST), identifying
+14 failure modes across system design, inter-agent misalignment, and
+task verification. Cited in §1.2, §1.5, and §8.2.</p>
+</blockquote>
+<p><strong>[Jimenez et al., 2024]</strong><br />
+Jimenez, C. E., Yang, J., Wettig, A., et al.<br />
+<em>SWE-bench: Can Language Models Resolve Real-World GitHub
+Issues?</em><br />
+arXiv:2310.06770, 2024.</p>
+<blockquote>
+<p>Benchmark operationalising task accuracy via deterministic test-suite
+verification. Cited in §4.1.1.</p>
+</blockquote>
+<p><strong>[Lamport et al., 1982]</strong><br />
+Lamport, L., Shostak, R., and Pease, M.<br />
+<em>The Byzantine Generals Problem.</em><br />
+ACM Transactions on Programming Languages and Systems, 4(3):382–401,
+July 1982.</p>
+<blockquote>
+<p>Foundational reference for distributed-systems BFT safety and
+liveness properties, contrasted with agent safety. Cited in §5.3.</p>
+</blockquote>
+<p><strong>[Merrill et al., 2026]</strong><br />
+Merrill, M. A., Shaw, A. G., Carlini, N., Li, B., et al.<br />
+<em>Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in
+Command Line Interfaces.</em><br />
+arXiv:2601.11868, 2026.</p>
+<blockquote>
+<p>Benchmark operationalising accuracy through isolated environment
+automated verification. Cited in §4.1.1.</p>
+</blockquote>
+<p><strong>[Rabanser et al., 2026]</strong><br />
+Rabanser, S., Kapoor, S., Kirgis, P., Liu, K., Utpala, S., and
+Narayanan, A.<br />
+<em>Towards a Science of AI Agent Reliability.</em><br />
+Princeton University. In <em>Proceedings of the 43rd International
+Conference on Machine Learning (ICML)</em>, PMLR 306, 2026. Also
+arXiv:2602.16666.<br />
+<a
+href="https://hal.cs.princeton.edu/reliability/">https://hal.cs.princeton.edu/reliability/</a></p>
+<blockquote>
+<p>Primary source for the four-dimension reliability decomposition
+(consistency, robustness, predictability, safety), the separate
+reporting of safety as a tail-risk constraint, and empirical evidence
+that reliability gains lag accuracy gains. Cited in §1.2, §1.5, §4.2,
+§4.3, §4.5, and §5.1–§5.4.</p>
+</blockquote>
+<p><strong>[Wooldridge, 2009]</strong><br />
+Wooldridge, M.<br />
+<em>An Introduction to MultiAgent Systems.</em><br />
+Wiley, 2nd edition, 2009. ISBN 978-0-470-51946-2.</p>
+<blockquote>
+<p>Primary source for classical multi-agent systems terminology,
+including behavioural conformance and resilience. Cited in §4.2, §5.3.3,
+and §5.5.</p>
+</blockquote>
+<p><strong>[Yao et al., 2024]</strong><br />
+Yao, S., Shinn, N., Razavi, P., and Narasimhan, K.<br />
+<em><span class="math inline"><em>τ</em></span>-bench: A Benchmark for
+Tool-Agent-User Interaction in Real-World Domains.</em><br />
+arXiv:2406.12045, 2024.</p>
+<blockquote>
+<p>Primary reference for deterministic final-state accuracy validation
+and origin of the pass^k consistency metric. Cited in §4.1.1.</p>
+</blockquote>
+<h2 id="standards-taxonomies-and-regulatory-references">Standards,
+taxonomies, and regulatory references</h2>
+<ul>
+<li><strong>AAIF Agentic AI Taxonomy
+(<code>ws-taxonomy-landscape</code>):</strong> Agentic AI Foundation
+cross-working-group universal terminology. <a
+href="https://github.com/aaif/ws-taxonomy-landscape">https://github.com/aaif/ws-taxonomy-landscape</a>
+(Cited in §1.1, §3.1, §4.1, §4.2, §6.2, §8.2, §8.3, §10.)</li>
+<li><strong>EU AI Act (Regulation (EU) 2024/1689):</strong> Articles
+3(8) (definition of "operator"), 12, 13, 15, 19, 26(6), and 86
+(provider/deployer duties, declared accuracy levels, record-keeping, and
+affected-person rights). (Cited in §1.4, §6.3, §9.4, §11.3.)</li>
+<li><strong>GDPR (Regulation (EU) 2016/679):</strong> Article 87
+(processing of national identification numbers subject to Member State
+law). (Cited in §7.4.)</li>
+<li><strong>FINOS (Fintech Open Source Foundation):</strong> Open
+financial data standards for legal-entity identification. <a
+href="https://www.finos.org/">https://www.finos.org/</a> (Cited in
+§7.4.)</li>
+<li><strong>Open Banking Standards:</strong> Standardised counterparty
+entity identifiers in European financial workflows. (Cited in
+§7.4.)</li>
+</ul>
+</body>
+</html>

@@ -4,20 +4,19 @@
 
 This chapter turns observed breakdowns into a controlled symptom, attribution,
 and root-cause vocabulary, so that remediation choices are tied to the right
-failure class rather than to umbrella labels. Teams commonly say
-"hallucination" for several distinct defects and then apply one generic fix
-that does not address the actual root cause — a stale source issue and a
-fabricated tool result can both look like wrong output, but they require
-different controls: a freshness policy in one case, a tool-use integrity
-check in the other.
+failure class rather than to umbrella labels. Grouping distinct defects under
+a single label such as "hallucination" obscures the remediation layer: a
+stale source and a fabricated tool result can both produce a wrong output,
+yet they require different controls — a freshness policy in one case, a
+tool-use integrity check in the other.
 
-## 8.1 Purpose of this chapter
+## 8.1 From symptoms to root causes
 
 This chapter constrains the use of broad or overloaded failure language in
 ARWG output, implementing the progression from symptom, the observable
 event, to failure attribution, to root cause, the engineering lever.
-Symptoms are what operators and users see; root causes are why, grouped in
-§4.5 as reasoning, infrastructure, and recovery failures. Symptoms are not
+Symptoms are what human operators and users see; root causes are why, grouped
+in §4.5 as cognitive, infrastructure, and recovery failures. Symptoms are not
 nested under root-cause types — one symptom may map to several causes, and
 attribution (§3.4) resolves which applies.
 
@@ -25,11 +24,14 @@ attribution (§3.4) resolves which applies.
 
 ## 8.2 Hallucination
 
-Hallucination has no standalone canonical status in this vocabulary; it
-requires a subtype whenever it is used. It is retained as a broad symptom
-label for stakeholder communication and coarse failure grouping, but it must
-not be used as a primary metric or as a complete root-cause diagnosis in
-ARWG technical output without a subtype qualifier.
+In the AAIF general taxonomy, *hallucination* is defined broadly as a detail
+or position in AI output that lacks any available support or basis, or
+misrepresents its sources. Within ARWG technical output, hallucination has no
+standalone canonical status; it requires a subtype whenever it is used. It is
+retained as a broad symptom label for stakeholder communication and coarse
+failure grouping, but it must not be used as a primary metric or as a
+complete root-cause diagnosis in ARWG technical output without a subtype
+qualifier.
 
 When a failure is described as a "hallucination" in technical output, a
 subtype or root-cause refinement is required. Six subtypes are canonical:
@@ -90,35 +92,76 @@ produce the wrong extension, meaning the wrong referent is selected.
 
 ## 8.3 Additional failure subtypes
 
-Four further subtypes are canonical for ARWG failure attribution. A
+Eleven further subtypes are canonical for ARWG failure attribution, covering
+internal agent/MAS defects, external interface-boundary and recovery
+failures, and multi-agent shared-state failures. A
 fabricated tool result is reasoning that references a tool output never
 returned in-session, whose primary root cause is an attention or
 context-integrity failure. A dropped intermediate state is an earlier
 intermediate result that is missing when needed, whose primary root cause
-is a spatial context gap. Tool misuse is a tool used outside its declared
-contract or with the wrong parameters, whose primary root cause is a
-misconfigured agent or a model capability ceiling. A delegation chain break
-is a delegated task that targets a sub-agent that is unavailable or
-unauthorised, whose primary root cause is a topology or coordination
-failure.
+is a spatial context gap (often preceded by context exhaustion or context
+pollution, as defined in the AAIF general taxonomy). Tool misuse is a tool
+used outside its declared contract or with the wrong parameters, whose
+primary root cause is a misconfigured agent or a model capability ceiling. A
+delegation chain break is a delegated task that targets a sub-agent that is
+unavailable or unauthorised, whose primary root cause is a topology or
+coordination failure.
+
+Four interface-boundary and durable-recovery subtypes capture failures where
+an external tool, data interface, or replay mechanism hides an error or
+leaves an effect unresolved: *silent truncation*, where a bounded response
+omits records without signalling incompleteness; *silent fallback*, where an
+upstream error is masked by a plausible default value (such as a fallback
+zero indistinguishable from a genuine zero); *ambiguous commit* (or
+post-commit timeout), where a state-changing step times out or loses its
+response after potentially committing in the system of record — yielding an
+explicit **outcome_unknown** state (a step found started but not committed
+after a crash or lost reply, whose real-world effect may or may not have
+occurred, and which must never be folded silently into success or failure);
+and **divergence** (replay divergence), where durable recovery or replay asks
+for a different step or arguments than what the durable journal recorded.
+Silent truncation, silent fallback, and ambiguous commit sit on the external
+failure surface (§3.6) and require interface metadata, continuation, or
+effects-ledger reconciliation (§7.3) rather than prompt-level fixes;
+divergence is a recovery-mechanism failure (§4.5).
+
+Three further subtypes arise in multi-agent systems that operate on shared
+structured state (such as a shared data model, ledger, or knowledge graph,
+§3.2): *structural or formula-closure conflict*, where concurrent agent edits
+overwrite the same state or modify disjoint inputs that interact inside a
+shared derived metric (for example, one agent raising unit price while
+another raises discount percentage); *workflow or approval deadlock*, where
+unsatisfied or circular approval dependencies stall liveness; and
+*cross-branch semantic incoherence*, where two authorized, locally valid,
+structurally disjoint edits rest on contradictory business assumptions (for
+example, cutting marketing spend while hiring for rapid inbound lead growth).
+The first two can be caught deterministically at the state or workflow
+boundary; the third passes every structural check and requires an epistemic
+verification gate (§11.1).
 
 ---
 
 ## 8.4 Silent failure
 
 A silent failure is a case where the agent produces a confident,
-syntactically correct output that is factually wrong or action-unsafe, and
-neither the agent nor any downstream checker surfaces any signal of the
-error. This is an important concept for ARWG evaluation design.
+syntactically correct output or completion claim that is factually wrong,
+incomplete, or action-unsafe, and neither the agent nor any downstream
+checker surfaces any signal of the error. This is an important concept for
+ARWG evaluation and failure-detection design.
 
 Silent failures are especially dangerous because they are not caught by
-downstream operators who rely on confidence signals or syntactic validation.
-A canonical example is a system that registers zero verification-gate
-failures while also producing zero correct task outputs: the verification
-layer sees no errors, yet every decision is wrong. Silent failures are a
-category of predictability failure, specifically a calibration failure
-(§5.2): the system is not indicating its uncertainty, and its confidence
-signals are misleading.
+downstream human operators who rely on confidence signals, tool-call success
+codes, or syntactic validation. A canonical example is a system that
+registers zero verification-gate failures while also producing zero verified
+correct task outcomes: the verification layer sees no errors, yet every
+decision is wrong. Silent failures arise through two distinct mechanisms:
+internally as a predictability failure — specifically a calibration failure
+(§5.2) where the system fails to indicate uncertainty — and at the external
+boundary when silent truncation, silent fallback, or an ambiguous commit
+causes reported completion to diverge from the verified task outcome (§4.1).
+In both cases, *failure detection* (identifying that a failure or divergence
+occurred) is distinct from *recovery* (§6.2): surfacing an explicit signal
+makes a failure detectable without automatically making it recoverable.
 
 ---
 
@@ -153,20 +196,26 @@ split design, cognitive, and governance causes. Execution mechanism asks how
 the step was executed — call, orchestration edge, or policy injection — and
 is used as process-accuracy and trajectory evidence.
 
-These three evidence facets map onto five failure-class labels. A
-design/orchestration failure has the workflow or agent specification as its
-primary ring, is viewed through a specification/orchestration lens, and is
-labelled design/orchestration. A cognitive/reasoning failure has the agent as
-its primary ring, is viewed through a reasoning lens, and is labelled
-reasoning failure. A governance/policy failure has the governance cross-cut
-as its primary ring, is viewed through a policy/compliance lens, and is
-labelled governance failure. An infrastructure failure has infrastructure as
-its primary ring, is viewed through an infrastructure lens, and is labelled
-infrastructure failure. A recovery-exhausted failure has the agent or MAS as
-its primary ring, is viewed through a recoverability lens, and is labelled
-recovery failure.
+These three evidence facets map onto five failure-class labels, plus an
+explicit `unattributed` state. A design/orchestration failure has the
+workflow or agent specification as its primary ring, is viewed through a
+specification/orchestration lens, and is labelled design/orchestration. A
+cognitive/reasoning failure has the agent as its primary ring, is viewed
+through a reasoning lens, and is labelled reasoning failure. A
+governance/policy failure has the governance cross-cut as its primary ring,
+is viewed through a policy/compliance lens, and is labelled governance
+failure. An infrastructure failure has infrastructure as its primary ring, is
+viewed through an infrastructure lens, and is labelled infrastructure failure.
+A recovery-exhausted failure has the agent or MAS as its primary ring, is
+viewed through a recoverability lens, and is labelled recovery failure. When
+recorded evidence is insufficient to establish which class applies, the event
+is labelled **unattributed** rather than forced into a guessed category; a
+high unattributed share is itself an observability finding.
 
 No specific field-naming schema is mandated for initiation or execution
-fields; any chosen schema should preserve the three evidence facets above so
-that ring attribution remains reproducible and symptoms are not collapsed
-into a single "hallucination" bucket.
+fields; any chosen schema should preserve the three evidence facets above,
+bind companion evidence to independently acquired run, task, and submission
+identity (rather than reusing a trace digest as run identity, §7.3), and
+prevent symptoms from being collapsed into a single "hallucination" bucket.
+Role- and jurisdiction-specific retention floors for attribution records
+remain outside D1's technical scope (§6.3).

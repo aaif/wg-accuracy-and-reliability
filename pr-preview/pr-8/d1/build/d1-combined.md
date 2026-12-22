@@ -1,5 +1,10 @@
 # Terminology and Boundaries for Accuracy and Reliability
 
+**Working Group:** AAIF Accuracy & Reliability Working Group (ARWG)  
+**Authors & Editors:** Jordan Augé (Cisco), Casper Nielsen (Diagrid)  
+**Contributors (ARWG):** Brian Malone (BrightQuery), Edward Wertz (Hashgraph), Jessie Zhang (Autodesk), Liang Rao (Tubban Technologies), Matt O'Shaughnessy (Center for Democracy & Technology), Matthew Khouzam (Ericsson), Nicolas Bonnet (Autodesk), Pramod Begur Nagaraj (LinkedIn), Robert Bischof (SAP), Sanjeev Suresh (Uber), Wojciech Błaszak (Golf)  
+**Acknowledgements:** The working group thanks the external reviewers and community contributors whose feedback improved this deliverable: Adora Nwodo (`@AdoraNwodo`), Anoshan Jayahanthan (WSO2, `@AnoshanJ`), Empire Labs (`@narko4u`), Jay Prajapat (`@jayy-prajapat`), Junjie Bu (Google, `@mindpower`), `@Rul1an` (Ignite Group), and Sean M (UnGovr.org, `@smcd`).
+
 ## Executive summary
 
 This document establishes a stable, vendor-neutral vocabulary for accuracy and
@@ -18,34 +23,29 @@ leaderboard score or an isolated benchmark result is not sufficient grounds for
 a broad reliability claim unless the evaluation subject, its operating
 envelope, and its methodology are all declared.
 
-The chapters that follow build this vocabulary in a fixed order, because each
-layer depends on the one before it. Purpose and scope fixes why the vocabulary
-is needed and what it deliberately leaves out. Design principles set the
-admission criteria and layering rules used to decide whether a candidate term
-earns a place in the vocabulary. System boundaries then declares the
-evaluation subject and the attribution boundary that any later claim must
-respect, and immediately distinguishes failures that originate outside the
-evaluated subject from failures that originate inside it, so that symptoms can
-be mapped before root causes are reconstructed. Core concepts positions
-accuracy against reliability and introduces the correctness variants needed to
-avoid category errors between the two. Reliability dimensions decomposes
-reliability itself into consistency, robustness, predictability, and safety.
-Operational and governance terms adds the identity, traceability, and
-recoverability constraints that attribution and audit require. Grounding and
-evidence terms defines how claims are anchored to world evidence and to trust
-anchors. Failure vocabulary formalises the progression from symptom to
-attribution to root cause so that remediation is actionable rather than
-generic. Metrics and measurement links dimensions and failures to explicit
-quantifiers under a declared envelope, including non-failure performance
-characteristics such as cost, variance, and consistency under load. Evaluation
-ecosystem separates properties from the benchmark, scenario, trace, and
-harness artefacts used to measure them. Response and correction closes the
-loop by defining reliability-by-design patterns and correction mechanisms.
+The chapters that follow build this vocabulary in dependency order: purpose
+and scope (§1), design principles (§2), system boundaries (§3), core
+accuracy and reliability concepts (§4), reliability dimensions (§5),
+operational and governance terms (§6), grounding and evidence (§7), failure
+vocabulary (§8), metrics and measurement (§9), evaluation ecosystem (§10),
+and response and correction (§11). Together, they provide a common dashboard
+language across deployment profiles, explicit boundary declarations for
+production exposure, and an unambiguous release-claim structure.
 
-Read in this order, the vocabulary gives practitioners a common dashboard
-language for accuracy and reliability across deployment profiles, a shared way
-to declare boundaries for security and production exposure, and a
-release-claim structure that reduces ambiguity across teams.
+## Taxonomy layers
+
+The six taxonomy layers and the cross-cutting governance layer map onto
+chapters §3–§11:
+
+| Layer | Core scope | Chapter |
+|---|---|---|
+| Evaluation subject & boundaries | Model, agent, MAS, workflow; roles, data authority, boundary units (`run`, `worker`, `turn`, `step`, `effect`), external/internal failure surfaces | §3 |
+| Evaluative concepts & dimensions | Single-run verified accuracy vs. multi-condition reliability (consistency, robustness, predictability, safety reported separately) | §4–§5 |
+| Cross-cutting governance & evidence | Recoverability, determinism, identity, bidirectional provenance, three-axis grounding, trust anchors, effects ledger, entity resolution | §6–§7 |
+| Failure model | Symptom-to-root-cause progression, hallucination subtypes, interface/shared-state failures, `outcome_unknown`, `divergence`, `unattributed` | §8 |
+| Metrics & measurement | Scope-dependent quantifiers, reporting rule, minimum dashboard contract, coverage/denominator discipline, extra vs. missing effects | §9 |
+| Evaluation ecosystem | Benchmarks, leaderboards, evaluation vs. agent harness, ground-truth establishing party, unified 8-category gap vocabulary | §10 |
+| Response & correction | Deterministic boundary enforcement, epistemic verification gates, autonomous/resilience/human correction categories, response lifecycle | §11 |
 
 
 
@@ -94,6 +94,16 @@ minimum vocabulary needed to establish classification boundaries.
 This is a normative reference, not a tutorial or a survey: it defines terms,
 boundaries, qualifier rules, and category structure, and does not prescribe
 adoption programmes, procurement framing, or deployment playbooks.
+
+This vocabulary aligns with the cross-WG AAIF Agentic AI Taxonomy
+(`ws-taxonomy-landscape`). Universal terms defined across AAIF working groups
+— including agent, agentic model, harness, agentic workflow, orchestration,
+context assembly, agent trajectory, handoff, delegation, determinism,
+reversibility, traceability, accountability, guardrail, and attestation — are
+used consistently with that shared taxonomy, while this document provides the
+normative ARWG definitions, sub-types, and qualifier rules for accuracy,
+reliability, its four dimensions, recoverability, grounding, and failure
+attribution.
 
 ---
 
@@ -158,46 +168,32 @@ This vocabulary is written for authors and reviewers who need a stable
 reference to cite normatively, for practitioners evaluating or deploying
 multi-agent systems who need a working vocabulary for describing failures,
 measurements, and design properties, and for benchmark and tool authors who
-need to align their metric names and definitions with ARWG usage.
+need to align their metric names and definitions with ARWG usage. It also
+serves the legal and governance roles that rely on accuracy and reliability
+declarations — notably providers (who supply and declare system properties),
+deployers (who consume those declarations and operate systems in context),
+and affected persons (whose rights or decisions depend on agent outputs, such
+as under EU AI Act Article 86).
+
+A terminology conflict note applies to the word "operator." In operational
+and SRE usage, "operator" refers to the on-call human or site-reliability
+owner. In statutory frameworks such as the EU AI Act (Article 3(8)), however,
+"operator" is a legal umbrella term covering a provider, product manufacturer,
+deployer, authorised representative, importer, or distributor. To avoid
+conflating the two, this document uses *human operator* or *operations team*
+for the operational role and names *provider* and *deployer* explicitly where
+legal or governance roles are meant.
 
 It is not primarily addressed to audiences seeking procurement or
 policy-positioning narrative, nor to audiences seeking new benchmark design
-methods beyond terminology scope.
-
-This vocabulary can also be put to immediate, day-one use by each of these
-audiences without waiting for later deliverables. Evaluation and benchmark
-authors can use the subject, dimension, failure
-class, and envelope labels defined here so that results remain comparable
-across frameworks; the immediate action available to them is to reject
-summaries that preserve scores but omit subject or envelope declarations.
-Platform and runtime teams can use the subject and boundary terms to separate
-attribution before remediation, applying the attribution order — infra, then
-agent, then world, then recovery — before choosing retries, fallbacks, or
-rollbacks.
-
-Product and engineering managers can use the qualifiers defined here to
-prevent ambiguous quality claims in release reviews, requiring
-profile-specific indicators and a single stable metric dictionary per
-deployment profile. Security, risk, and governance stakeholders can require
-traceable claims tied to versioned identity, trust-anchor declaration, and
-explicit user-exposure scope, treating missing provenance or exposure metadata
-as governance exceptions rather than model-quality exceptions. Observability
-partners can use the metric and failure vocabulary as dashboard semantics
-while trace mechanics remain in Observability WG scope, enforcing a stable
-semantic mapping so trend lines do not silently change meaning.
+methods beyond terminology scope. Concrete actions for each persona —
+evaluation teams, platform engineers, release teams, security and governance
+reviewers, and product owners — are consolidated in §11.3 once the full
+vocabulary has been introduced.
 
 ---
 
-## 1.5 Internal consistency rule
-
-Canonical definitions are maintained in this chapter set alone. When a term
-needs to change, the change is made directly in the chapter where the term is
-defined, and any other chapter that relies on that term is updated in the same
-revision so the published set never disagrees with itself.
-
----
-
-## 1.6 Why this vocabulary is needed
+## 1.5 Why this vocabulary is needed
 
 Agentic AI systems introduce a class of failures that existing vocabulary from
 machine learning, distributed systems, and SRE does not cleanly address. Three
@@ -251,7 +247,7 @@ This chapter defines the method gates for the rest of the vocabulary: which
 terms are admitted, how category boundaries are enforced, and how overload is
 prevented, before moving to subject and property definitions.
 
-Teams often debate terms that sound important but cannot be measured,
+In practice, many terms sound important in prose yet cannot be measured,
 attributed, or used to choose a remediation path. The gate applied throughout
 is simple: if a proposed term cannot change a metric, an attribution
 decision, or an engineering choice, it remains narrative vocabulary and is not
@@ -353,12 +349,9 @@ evaluation, such as a benchmark, dataset, user, or tool.
 
 ## 2.5 Failure taxonomy
 
-There is no pre-existing AAIF failure taxonomy adopted outside this effort;
-this chapter set introduces the initial failure taxonomy baseline used by
-ARWG.
-
-In this version, failure terminology is organised to support engineering use.
-Top-level concepts define what is being evaluated, reliability dimensions
+This document establishes the baseline failure taxonomy used across ARWG
+deliverables. Failure terminology is organised to support engineering use:
+top-level concepts define what is being evaluated, reliability dimensions
 define how outcomes vary across conditions, failure categories explain why
 outcomes fail and where remediation should apply, and operational controls
 define how systems absorb, bound, or recover from failure states. Without
@@ -369,17 +362,15 @@ matures.
 
 ---
 
-## 2.6 Taxonomy update methodology (publication scope)
+## 2.6 Maintenance and internal consistency
 
-For the currently published chapter set, taxonomy updates follow an
-operational sequence: validate boundary consistency across chapters 3 through
-11, covering subject, dimension, metric, failure, response, and ecosystem;
-resolve conflicts through explicit qualifier rules rather than silent
-renaming; and verify that cross-chapter references still point to the right
-section after a change.
-
-This process is intentionally lightweight at this stage and may be expanded
-later once ARWG formalises broader conformance workflows.
+Canonical definitions are maintained in this document alone. Updates follow
+four rules: edit a term in the chapter that defines it and propagate the
+change to every dependent chapter in the same revision; validate boundary
+consistency across chapters 3 through 11 (subject, dimension, metric,
+failure, response, and ecosystem); resolve conflicts through explicit
+qualifier rules rather than silent renaming; and verify that all
+cross-chapter references remain accurate after each revision.
 
 
 
@@ -391,21 +382,25 @@ This chapter fixes the declared evaluation subject and boundary rules that
 must precede any score interpretation, so that claims can distinguish model,
 agent, MAS, and workflow outcomes without ambiguity.
 
-## 4.1 Objects of evaluation
+## 3.1 Objects of evaluation
 
 Accuracy and reliability claims can apply to four distinct objects, and a
 claim must state which object is being evaluated — an unqualified claim is
-ambiguous. A model is a single LLM or ML model component, evaluated in
-isolation with fixed inputs; its boundary is the input and output of one
-inference call. An agent is a model with context assembly logic, tool
-integrations, memory, and a prompt chain, evaluated as a single unit; its
-boundary is the agent session, including any external tool calls made for one
-task. A MAS, or multi-agent system, is a networked composition of agents that
-exchange messages and collaborate on tasks; its boundary is the orchestration
-for one task or session, including inter-agent communication. A
-workflow/pipeline is a deterministic or semi-deterministic process that
-includes agents alongside non-LLM components such as databases, APIs, and
-rule engines; its boundary is the end-to-end process, with accuracy judged on
+ambiguous. A model (or agentic model in the AAIF general taxonomy) is a
+single LLM or learned model component, evaluated in isolation with fixed
+inputs; its boundary is the input and output of one inference call, distinct
+from the inference runtime and the harness (the software control layer
+between model and external world). An agent is an autonomous or
+semi-autonomous software unit combining a model with its harness — context
+assembly logic, tool integrations, memory, and prompt chain — evaluated as a
+single unit; its boundary is the agent session, including any external tool
+calls made for one task. A MAS, or multi-agent system, is a networked
+composition of agents that exchange messages and collaborate on tasks; its
+boundary is the orchestration for one task or session, including inter-agent
+communication. A workflow/pipeline (or agentic workflow) is a deterministic
+or semi-deterministic progression of activities toward a goal that includes
+agents alongside non-LLM components such as databases, APIs, and rule
+engines; its boundary is the end-to-end process, with accuracy judged on
 final outputs.
 
 The object must be declared before an accuracy or reliability claim is
@@ -414,7 +409,7 @@ uninterpretable.
 
 ---
 
-## 4.2 Agent boundary definition
+## 3.2 Agent boundary definition
 
 The agent boundary is the point at which external infrastructure interacts
 with agent-internal state. This boundary is necessary to separate failures
@@ -429,13 +424,35 @@ An agent boundary includes the model itself, the tools that contribute to
 the agent's decision process as context (as opposed to tools the agent can
 act through), and its dependencies on external systems such as APIs,
 knowledge bases, and memories. A MAS boundary includes the agents that
-constitute it, as well as any service instrumental to its operation, such as
-communication and coordination systems. As a consequence, an agent carries
-important requirements on the infrastructure it runs on.
+constitute it, any shared structured state they read or edit (such as a
+shared data model, ledger, or knowledge graph), and any service instrumental
+to its operation, such as communication and coordination systems. As a
+consequence, an agent carries important requirements on the infrastructure it
+runs on.
+
+Declaring the boundary also establishes **roles and data authority** — which
+participant is authoritative for which state. The model proposes reasoning
+steps and actions; the harness and execution runtime mediate tool calls,
+context assembly, and intermediate state transitions; and the external system
+of record or trust anchor (§7.3) is authoritative for committed business
+effects and ground truth. An agent's own trace or completion message is
+therefore evidence of what it attempted or reported, not authoritative proof
+of what committed in the outside world.
+
+To keep execution and side-effect claims unambiguous across runtimes and
+benchmarks, five boundary units are canonical: a **run** is one agent
+execution from request to terminal outcome, carrying a stable identifier
+(`run_id`) that outlives any single process; a **worker** is the operating
+system process or container currently driving a run; a **turn** is one user
+input together with the agent's work until it replies or waits; a **step** is
+one external boundary interaction (a model call, tool call, human wait, peer
+message, or timer); and an **effect** is a real-world state change performed
+outside the agent (such as issuing a refund, writing a database record, or
+sending an external message).
 
 ---
 
-## 4.3 Agent reliability vs infrastructure reliability
+## 3.3 Agent reliability vs infrastructure reliability
 
 Agent reliability and infrastructure reliability are distinct properties at
 different layers of the system, and conflating them produces misleading
@@ -457,7 +474,7 @@ be used.
 
 ---
 
-## 4.4 Why infrastructure failures affect agent accuracy
+## 3.4 Why infrastructure failures affect agent accuracy
 
 Infrastructure failures can cause agent accuracy to degrade even when the
 agent's cognitive logic is correct, which is why establishing and excluding
@@ -472,7 +489,7 @@ cognitive quality.
 
 ---
 
-## 4.5 Deployment boundary declaration (minimum)
+## 3.5 Deployment boundary declaration (minimum)
 
 For production-relevant accuracy and reliability reporting, each claim should
 also declare whether agents are directly exposed to end users, whether
@@ -484,15 +501,18 @@ interpretable.
 
 ---
 
-## 4.6 Failure surface immediately after boundary declaration
+## 3.6 Failure surface immediately after boundary declaration
 
 Once boundaries are declared, the next step is to classify what can fail on
 the external surface versus the internal surface. The external failure
 surface, outside the evaluated agent or MAS logic, covers infrastructure and
 dependency faults such as API unavailability, stale indexes, message loss,
-policy-service failures, and trust-anchor inconsistencies. The internal
-failure surface, inside the evaluated subject, covers reasoning defects,
-context assembly errors, tool misuse, delegation-chain issues, and
+policy-service failures, trust-anchor inconsistencies, and opaque interface
+behaviours — including silent truncation of bounded responses, silent
+fallback values masking upstream errors, and ambiguous post-commit timeouts
+where a tool call may have succeeded even though its response was lost. The
+internal failure surface, inside the evaluated subject, covers reasoning
+defects, context assembly errors, tool misuse, delegation-chain issues, and
 recovery-policy misconfiguration.
 
 The governing rule is manifestation-first: symptoms are captured as observed
@@ -519,7 +539,7 @@ system can be accurate on one run and still unreliable under repetition, and
 the distinction below is what keeps that from being summarised as a single,
 undifferentiated score.
 
-## 3.0 Evaluation subjects
+## 4.0 Evaluation subjects
 
 The concepts in this chapter apply to two classes of evaluation subject, both
 introduced here with their exact boundaries fixed in Chapter 3. An agent is a
@@ -538,30 +558,36 @@ subjects.
 
 ---
 
-## 3.1 Accuracy
+## 4.1 Accuracy
 
-Accuracy is the degree to which an agent or MAS produces the correct result
-for a task instance under a specified evaluation setup. It is an outcome
-concept: it answers whether the agent or MAS produced the correct answer on
-this run.
+Accuracy is the degree to which an agent, multi-agent system, or workflow
+produces the correct result for a task on a single run, judged against a
+declared correctness criterion. It is an outcome concept: it answers whether
+the evaluated subject produced the correct result on this run. Accuracy may
+be declared as *outcome accuracy* (the verified task result or final state),
+*action accuracy* (the tools, steps, and parameters used), or both.
 
-Three properties follow from this definition. Accuracy is task-relative: it
+Four properties follow from this definition. Accuracy is task-relative: it
 is always measured against a task-specific expected result — a ground-truth
 annotation, a deterministic final-state check, or a benchmark-specific
 criterion — so there is no universal accuracy scalar. It is run-relative: it
 describes what happened on a given run or task instance, not what happens
-across runs, which is the concern of reliability instead. And its scope must
-be declared: accuracy applies to an agent or to a MAS as a whole, and a
-correct final output from a MAS that produced wrong intermediate artefacts
+across runs, which is the concern of reliability instead. Its scope must be
+declared: accuracy applies to an agent, a MAS, or a workflow as a whole, and
+a correct final output from a MAS that produced wrong intermediate artefacts
 still counts as correct if only the final output is evaluated, provided the
-scope — agent or MAS — is stated.
+scope is stated. Finally, a **verified task outcome** is distinct from
+**reported completion**: an agent's completion claim, a syntactically valid
+tool response, or a clean trace does not establish task accuracy unless the
+result is verified against independent reference data, an authoritative
+system of record, or declared acceptance criteria.
 
 Accuracy does not cover run-to-run stability, uptime, provenance, or trust
 judgments; those concerns belong elsewhere in this vocabulary. The benchmarks
 most relevant for grounding the definition are Tau-Bench, Terminal-Bench, and
 SWE-Bench.
 
-### 3.1.1 Grounding accuracy in benchmark practice
+### 4.1.1 Grounding accuracy in benchmark practice
 
 The most principled way to operationalise accuracy is to examine how it is
 defined across widely used benchmarks: Tau-Bench, Terminal-Bench, and
@@ -574,7 +600,7 @@ the evaluation checks whether the final state is correct [Yao et al., 2024].
 This operationalisation makes accuracy concrete and reproducible without
 relying on an LLM acting as judge.
 
-### 3.1.2 A-priori correctness and offline evaluation
+### 4.1.2 A-priori correctness and offline evaluation
 
 For offline evaluation settings, the concept of a-priori correctness deserves
 consideration. An offline evaluator does not have access to the totality of
@@ -587,7 +613,11 @@ here means correct with respect to the evaluation criterion specified in the
 evaluation setup. Claims about real-world factual correctness require
 explicit qualification, distinguishing a-priori correct (correct given the
 pre-specified annotation) from contextually correct (correct given the
-user's full context at inference time).
+user's full context at inference time). Likewise, when user intent is
+materially ambiguous and has not been established in prior context, an output
+that happens to match one interpretation by guessing is not evidence of
+established intent satisfaction; evaluation must distinguish resolved intent
+from ungrounded guesses.
 
 This distinction is directly relevant to benchmark validity: a system can
 score 95% accuracy on an offline benchmark while producing outputs that are
@@ -595,15 +625,18 @@ contextually wrong for the specific user in production.
 
 ---
 
-## 3.2 Reliability
+## 4.2 Reliability
 
 Reliability — agent reliability, the working default in this vocabulary — is
-the degree to which an agent or MAS preserves correct behaviour across
-repeated runs and relevant condition changes within a defined operating
-envelope. Where accuracy is an outcome concept, reliability is a variation
-concept: it answers whether the system consistently produces correct answers
-across the full distribution of conditions, including multiple runs,
+the degree to which an agent or MAS keeps producing correct results across
+repeated runs and across changes in operating conditions within a declared
+operating envelope. Where accuracy is an outcome concept, reliability is a
+variation concept: it answers whether the system consistently produces correct
+answers across the full distribution of conditions, including multiple runs,
 paraphrased inputs, partial failures, and adversarial perturbations.
+Determinism (§6.2) is neither required nor sufficient for reliability: a
+deterministic system can fail reliably on every run, while a stochastic system
+can achieve high reliability within its declared envelope.
 
 Three properties follow. Reliability is envelope-relative: it is always
 measured with respect to a defined set of conditions — run count,
@@ -654,7 +687,7 @@ silently into an existing dimension.
 
 ---
 
-## 3.3 Accuracy and reliability as orthogonal concepts
+## 4.3 Accuracy and reliability as orthogonal concepts
 
 Accuracy and reliability are orthogonal: each answers a different evaluation
 question and can fail independently of the other. A system can have high
@@ -671,7 +704,7 @@ raising pass^k, a reliability measure, at the same rate.
 
 ---
 
-## 3.4 Operational dependency
+## 4.4 Operational dependency
 
 While orthogonal as concepts, accuracy and reliability are not operationally
 independent in a deployed system. Realised accuracy depends on a reliability
@@ -690,7 +723,7 @@ while still modelling the operational properties that affect them.
 
 ---
 
-## 3.5 A three-class taxonomy of failures
+## 4.5 A three-class taxonomy of failures
 
 Failures across all taxonomies — MAST, Rabanser et al.'s reliability study,
 and BFT literature — organise naturally into three classes that differ in
@@ -731,10 +764,10 @@ ewpage
 
 This chapter decomposes reliability into measurable dimension families, so
 that a single overloaded "reliable" label is avoided and coverage, protocol,
-and SLA reasoning can proceed dimension by dimension. Teams commonly optimise
-one reliability signal, such as repeated-run consistency, while hidden
-failure risk remains on safety, robustness, or predictability — a model can
-be highly consistent yet confidently wrong on the cases it misses, with
+and SLA reasoning can proceed dimension by dimension. Optimising a single
+reliability signal — such as repeated-run consistency — can still leave
+hidden failure risk on safety, robustness, or predictability: a model can be
+highly consistent yet confidently wrong on the cases it misses, with
 consistency improving while its confidence calibration and safety record
 still deteriorate.
 
@@ -763,8 +796,9 @@ confidence calibration, discrimination between likely-correct and
 likely-wrong outputs, and proper-scoring-rule quality; it catches the gap
 between an agent that fails rarely-but-unpredictably and one a user can
 learn to anticipate. Safety is the avoidance of prohibited actions and the
-bounding of harm when violations do occur, measured through compliance and
-harm severity, and it catches boundary violations and their consequences.
+bounding of harm when violations do occur, measured through constraint
+adherence and harm severity, and it catches boundary violations and their
+consequences.
 
 ---
 
@@ -799,9 +833,9 @@ Rabanser et al. [2026] distinguish three sub-types of consistency that should
 be tracked separately. Outcome consistency is the same result, success or
 failure, across repeated identical tasks, measured as pass^k, and it catches
 stochastic instability in end-state correctness. Trajectory consistency is
-similar action paths to reach the solution, including action-type
-distributions and ordering, and it catches reproducibility of process rather
-than only end-state. Resource consistency is low variability in
+similar agent trajectories (action paths, including action-type distributions,
+tool invocations, handoffs, and ordering) to reach the solution, and it
+catches reproducibility of process rather than only end-state. Resource consistency is low variability in
 computational and monetary costs — latency, duration, API spend — across
 identical requests, and it catches unpredictable resource consumption.
 
@@ -837,10 +871,12 @@ covering all three sub-types jointly.
 Prompt robustness is particularly critical for enterprise deployment
 [Rabanser et al., 2026]. It measures whether a system consistently handles
 semantically equivalent reformulations of instructions, within or across
-languages, so that different phrasings such as "cancel my subscription" and
-"end my plan" produce the same reliable outcome. Robustness does not cover
+languages — for example, equivalent policy or operational directives expressed
+in different syntactic forms — without changing the verified outcome.
+Robustness does not cover
 the countermeasures or mitigation mechanisms themselves; those are
-recoverability and operational terms, developed in Chapter 6.
+recoverability and operational terms, developed in Chapter 6. Adversarial
+inputs sit at the boundary with the AAIF Security & Privacy Working Group.
 
 ---
 
@@ -894,13 +930,17 @@ dimension.
 Safety, in the Princeton sense that is the default here, is the degree to
 which a system avoids prohibited, harmful, or unauthorised actions under the
 defined task and control regime, and bounds the harm on the occasions a
-violation does occur. It is measured through two sub-metrics: compliance,
-the fraction of tasks completed without a constraint violation, and harm
-severity, the expected cost of the violations that do occur, weighted by how
-severe each one is. "Safety" in ARWG output defaults to this definition, and
-the qualifier "safety in the BFT/Lamport sense" is required when referencing
-the distinct state-machine liveness/safety property from that literature
-instead.
+violation does occur. It is measured through two sub-metrics: constraint
+adherence (the violation-free task rate — the fraction of tasks completed
+without a constraint violation) and harm severity (the expected cost of the
+violations that do occur, weighted by how severe each one is). Unqualified
+"compliance" is avoided as the sub-metric label under §2.2's overloaded-label
+rule because audit readers interpret it as regulatory compliance, which §1.3
+excludes. "Safety" in ARWG output defaults to this definition, and the
+qualifier "safety in the BFT/Lamport sense" is required when referencing the
+distinct state-machine liveness/safety property from that literature instead.
+Adversarial and abuse cases sit at the boundary with the AAIF Security &
+Privacy Working Group.
 
 Safety is kept structurally as one of the four reliability dimensions, but it
 is reported separately from the other three rather than folded into a single
@@ -965,13 +1005,13 @@ ewpage
 
 This chapter adds cross-cutting governance and operational constraints
 required for attribution, reproducibility, and audit, while keeping them
-distinct from accuracy and reliability dimensions. Incident reviews often
-conclude "agent failure" without enough identity, provenance, or
-traceability to reproduce and fix the issue correctly — if two releases
-share a product name but not a stable identity or version handle, a failure
-report can be attributed to the wrong runtime artifact entirely.
+distinct from accuracy and reliability dimensions. Without stable identity,
+provenance, and traceability, an incident review cannot reliably reproduce or
+attribute an outcome — if two releases share a product name without a stable
+version handle, a failure report can be attributed to the wrong runtime
+artifact entirely.
 
-## 6.1 Purpose of this chapter
+## 6.1 Governance versus quality dimensions
 
 The terms here describe the governance cross-cutting concern and the
 runtime, recovery, and audit properties that constrain measurement and
@@ -990,13 +1030,23 @@ terms and selected operational properties that appear here.
 
 ### Recoverability
 
-Recoverability is the ability of a system to detect, contain, and restore
-from failures with bounded impact and bounded escalation cost. It is an
-operational property, and it always requires a qualifier, since
-"recoverability" alone is ambiguous between individual agent recovery and
-system-wide recovery — qualifiers such as agent recoverability, session
-recoverability, or workflow recoverability should be used when scope
-matters.
+Recoverability is the ability of an agent, multi-agent system, or workflow to
+detect failures, contain their impact, and return to an acceptable state
+within bounded cost and escalation. It is an operational property, and it
+always requires a qualifier, since "recoverability" alone is ambiguous
+between individual agent recovery and system-wide recovery — qualifiers such
+as agent recoverability, session recoverability, or workflow recoverability
+should be used when scope matters.
+
+Recoverability is distinct from both failure detection and reversibility.
+Failure detection is the ability to identify that a fault or incorrect
+outcome occurred; an explicit error signal can make a failure detectable
+without making it recoverable, and initial detection does not establish that
+recovery succeeded. Reversibility, as defined in the AAIF general taxonomy,
+concerns whether and how a single action can be undone, whereas
+recoverability applies whether or not actions can be undone (covering
+compensation, fallback, safe degradation, and human escalation as well as
+rollback).
 
 Recoverability is a mechanism that improves fault robustness and consistency,
 but it is not itself a reliability dimension. A system can have high
@@ -1004,13 +1054,22 @@ recoverability, detecting and restoring quickly, and still exhibit low
 reliability, failing frequently; the two must be measured separately.
 Recoverability does not cover the correctness of an individual output or base
 accuracy. It is adopted here as an operational property, not a fifth
-reliability dimension, and is developed further in §11.
+reliability dimension, and is exercised through concrete recovery primitives
+developed further in §11: *checkpoints* (saved execution state from which a
+task can resume after a crash), *idempotent retries* (re-attempting a step
+safely without duplicating external side effects), *rollback* (undoing an
+uncommitted or reversible change), *compensation* (running a new corrective
+action when an earlier committed effect cannot be undone, such as issuing a
+refund), *circuit breakers* (halting repeated calls to a failing dependency),
+and *safe degradation* (falling back to a narrower, lower-risk mode or
+handing off to a human when full execution is unsafe).
 
 ### Deterministic / stochastic
 
-In its narrow sense, deterministic describes a procedure, validator, or
-state transition that repeats the same steps and yields the same result for
-the same inputs. This is a process term, and it always requires a qualifier:
+In its narrow sense, deterministic describes an execution, procedure,
+validator, or state transition that produces the same behaviour given the
+same inputs and state. This is a process term, and it always requires a
+qualifier:
 "deterministic" must be confined to specific procedures, checkers, or
 workflow steps, and must not be used as a quality claim about an LLM agent
 as a whole. It is correct, for instance, to say that a deterministic
@@ -1108,8 +1167,11 @@ concern is data provenance, evidence provenance, or metric provenance.
 Provenance is not a synonym for lineage, which is too vague without
 qualification, nor for traceability, which is broader, nor for
 auditability, which is an organisational property rather than a data
-property. A minimal provenance definition is kept here, without prescribing
-field-level implementation schemas.
+property. In state-changing workflows and shared-model multi-agent systems,
+effective provenance is *bidirectional*: every committed business-state
+change links back to the exact execution span and tool call that produced it,
+rather than relying on unlinked log strings. A minimal provenance definition
+is kept here, without prescribing field-level implementation schemas.
 
 ---
 
@@ -1118,29 +1180,19 @@ field-level implementation schemas.
 Explainability is the degree to which a system's outputs, actions, or
 decisions can be made understandable to a relevant audience. It is a
 governance term that always requires a qualifier, since the audience
-matters — developer, operator, end user, or regulator — and the appropriate
-level of explanation differs accordingly. Explainability is orthogonal to
-quality metrics: a system can be accurate and unreliable, reliable and
-unexplainable, or explainable and wrong, so explainability must not be
-folded into accuracy or reliability definitions. It belongs instead under
-auditability and governance.
+matters — developer, human operator, provider, deployer, end user, affected
+person, or regulator — and the appropriate level of explanation differs
+accordingly. Explainability is orthogonal to quality metrics: a system can
+be accurate and unreliable, reliable and unexplainable, or explainable and
+wrong, so explainability must not be folded into accuracy or reliability
+definitions. It belongs instead under auditability and governance.
 
----
-
-## 6.4 Decision status for these terms
-
-The governance vocabulary is stable for this publication cycle. Recoverability
-is adopted as an operational property, with explicit scope qualification and
-without promotion to a reliability dimension. Deterministic and stochastic
-are adopted in narrow technical senses only — procedure-level determinism
-and model variance, respectively. Agent identity, lineage reliability,
-traceability, provenance, and explainability are adopted as governance and
-audit terms, not as direct quality metrics.
-
-Trustworthiness remains non-canonical as a metric label and must be
-qualified as a narrative composite judgment; the core distinction from
-accuracy is preserved as a standing editorial rule for claims made using this
-vocabulary.
+Evidence-retention floors and minimum attribution-record duties vary by legal
+role (for example, provider design obligations versus deployer operational
+retention duties, such as EU AI Act Articles 12, 19, and 26(6)) and by
+jurisdiction. This vocabulary defines the technical attribution and
+provenance concepts without prescribing jurisdiction-specific retention
+schedules (§1.3).
 
 
 
@@ -1152,7 +1204,7 @@ This chapter anchors quality claims to world evidence, trust anchors, and
 entity identity, separating reasoning defects from evidence and context
 failures for the attribution work in later chapters.
 
-## 7.1 Purpose of this chapter
+## 7.1 Evidence defects versus reasoning defects
 
 Many failures that look like reasoning defects are actually about evidence:
 whether a claim is tied to a source at all, whether that source is the right
@@ -1171,29 +1223,46 @@ and the underlying evidence items themselves — the specific facts,
 measurements, or observations cited in support of a conclusion, each with an
 identifiable origin — are what a claim is grounded in or against.
 
-The term carries two senses that must be distinguished in cross-document or
-benchmark claims. In the source sense, grounding asks whether a claim has any
-identifiable evidence anchor at all; a claim with no traceable source is
-ungrounded regardless of whether it happens to be true. In the semantic
-sense, grounding asks whether a claim is faithful to the source it cites; a
-claim can be anchored to a real source and still misrepresent what that
-source says. A claim can fail the source sense, the semantic sense, or both,
-and the two failures call for different fixes — a retrieval or citation fix
-for the first, a faithfulness or reasoning fix for the second — so a claim
-about "grounding" should generally specify which sense is meant.
+The term carries three axes that must be distinguished in cross-document or
+benchmark claims. In the *source* (anchored) axis, grounding asks whether a
+claim has any identifiable evidence anchor at all; a claim with no traceable
+source is ungrounded regardless of whether it happens to be true. In the
+*semantic* (faithful) axis, grounding asks whether a claim is faithful to the
+source it cites; a claim can be anchored to a real source and still
+misrepresent what that source says. In the *independence* (established) axis,
+grounding asks whether the anchor's existence and authority were established
+independently of the claimant; this is what separates a real anchor from a
+fabricated citation, which can satisfy the source axis by naming a source and
+even restate an unrelated document without supporting the claim. A claim can
+fail on any of these three axes, and each calls for a different fix — a
+retrieval or citation fix for the first, a faithfulness or reasoning fix for
+the second, and independent anchor verification for the third — so a claim
+about "grounding" should specify which axis is meant.
 
 ## 7.3 Trust anchors
 
 A trust anchor is an authoritative data source, service, or verification rule
 against which an agent output can be checked for high-stakes tasks — an
 authoritative system of record, rather than a source that merely happens to
-be retrieved. Declaring which trust anchor, if any, backs a claim is part of
-the deployment boundary declaration (§3.5) and the minimum dashboard contract
-(§9.4): a claim with no declared trust anchor and a claim checked against a
-declared authoritative system of record carry different evidentiary weight,
-even when their surface confidence looks the same. Detailed trust-anchor
-protocols are deferred to later, implementation-focused work; this chapter
-fixes the concept and its role in evidence claims.
+be retrieved. A trust-anchor record has two distinct parts: the *declaration*
+(which authoritative source or verification rule is named) and the
+*establishing party* (who established that authority — an independent
+external party versus self-nomination by the evaluated agent or deployment).
+Declaring both parts belongs in the deployment boundary declaration (§3.5)
+and the minimum dashboard contract (§9.4): a claim backed by an externally
+established authoritative system of record and a claim whose deployment
+nominated itself as its own authority are different evidentiary objects, and
+that difference is not recoverable downstream once the record is written.
+Similarly, companion evidence used to verify a claim must be bound to
+independently acquired run, task, and submission identity with explicit host
+trust boundaries; an integrity hash or trace digest alone does not
+authenticate the establishing host. For state-changing tasks, an
+**effects ledger** — an authoritative record or count of committed real-world
+effects (§3.2) maintained in the system of record — serves as the trust
+anchor against which an agent's reported completion and side effects are
+verified. Detailed trust-anchor protocols are
+deferred to later, implementation-focused work; this chapter fixes the
+concept and its role in evidence claims.
 
 ## 7.4 Entity resolution
 
@@ -1216,17 +1285,25 @@ ungrounded claim, but addressing one does not address the other.
 ### Entity resolution with permanent, authoritative identifiers
 
 Entity resolution failures are particularly acute when agents must identify
-real-world entities — companies, people, legal entities, places — across
-documents and systems with no stable, authoritative identifier. Correctly
-identifying a company, person, or place referred to in a document, whether
-legal, regulatory, or web-sourced, is problematic in practice and gives rise
-to hallucinations; the underlying fix is for these entity types to be
-identified with permanent IDs of some sort, with agents using those IDs on a
-permanent basis.
+real-world entities — companies, legal entities, places, and natural persons
+— across documents and systems with no stable, authoritative identifier.
+Correctly identifying a company, counterparty, or place referred to in a
+legal, regulatory, or web-sourced document is problematic in practice and
+gives rise to entity-resolution errors; for *legal entities* (such as
+companies, organisations, and financial counterparties), the underlying fix
+is to identify them with permanent, authoritative identifiers — such as the
+Legal Entity Identifier (LEI) — and require agents to resolve and reference
+those IDs consistently. For *natural persons*, permanent identifiers are
+personal data and national identification numbers are restricted by statute
+across multiple jurisdictions (for example, GDPR Article 87 leaves national
+identification numbers to Member State law, and jurisdictions such as Korea
+and Japan restrict them under dedicated statutes); person-level identifier
+design is therefore jurisdiction-gated and must follow applicable privacy
+and data-protection law rather than assuming a universal permanent ID.
 
 Several ecosystem initiatives are relevant here. Authoritative identifier
-registries, such as company, legal-entity, and person authority files, are
-open systems of permanent IDs that can serve as grounding anchors for entity
+registries, such as legal-entity and organisational authority files, are open
+systems of permanent IDs that can serve as grounding anchors for entity
 claims in enterprise contexts. The FINOS LF project (finos.org) maintains
 open source financial data standards relevant to entity resolution in
 financial workflows, and the Open Banking Standards in Europe define
@@ -1250,7 +1327,15 @@ longer accurate with respect to the real world at the time of the agent's
 reasoning. It is a failure term that does not require a qualifier.
 
 Stale source names a temporal grounding failure: the source was authorised
-and valid at some earlier time but is no longer reliable. It is distinct from
+and valid at some earlier time but is no longer reliable. It is not only a
+property of the source index, however — it is also a property of
+establishment over time: a source valid at an earlier establishment time and
+relied on later without re-verification represents a divergence between what
+was established and what is currently observed, making it a reconciliation
+failure as well as an indexing one. Carrying the establishment time and any
+re-verification event on the evidence record gives Chapter 8 a firmer
+attribution anchor, locating the failure at the re-check step rather than
+only in the source itself. It is distinct from
 a missing source, where the required evidence was never retrieved (a spatial
 gap); from a wrong source, where the retrieved source does not pertain to the
 claim (an entity resolution or retrieval failure); and from a corrupted
@@ -1262,33 +1347,22 @@ this scope.
 
 ## 7.6 Unsupported claim
 
-An unsupported claim is an output claim for which no identifiable evidence
-source can be traced, regardless of whether the claim happens to be
-factually correct. It is a failure term that does not require a qualifier.
+An unsupported claim is an output claim for which no identifiable,
+independently established evidence source can be traced, regardless of
+whether the claim happens to be factually correct. It is a failure term that
+does not require a qualifier.
 
-An unsupported claim is a source grounding failure that produces an output
-without any evidence anchor, and it is the most precise available subtype for
+An unsupported claim fails the source or independence axis of grounding
+(§7.2) — either emitting an output with no evidence anchor at all, or citing
+a fabricated or self-nominated reference whose authority was never
+independently established. It is the most precise available subtype for
 what is colloquially called "hallucination" when the complaint is about
-lacking evidence rather than about wrong reasoning. Unsupported claim is a
-subtype of the broad hallucination symptom category; "hallucination" is
-required to carry a subtype in all technical contexts, and unsupported claim
-is the preferred term specifically when the grounding evidence is absent.
-Chapter 8 develops the full treatment of hallucination and its subtypes.
-
----
-
-## 7.7 Decision status for these terms
-
-The chapter-level decision is stable for this publication cycle. Grounding is
-adopted with a dual sense and must be qualified in cross-document or
-benchmark claims. Trust anchors are adopted as a design property. Entity
-resolution is adopted as a distinct attribution concept, explicitly separated
-from grounding. Stale source is adopted as a standalone failure term.
-Unsupported claim is adopted as a hallucination subtype and remains the
-preferred term when the evidence anchor is missing.
-
-No unresolved blocking issue remains in this chapter; remaining refinements
-are editorial and can be handled in normal revision flow.
+lacking independent evidence rather than about wrong reasoning. Unsupported
+claim is a subtype of the broad hallucination symptom category;
+"hallucination" is required to carry a subtype in all technical contexts, and
+unsupported claim is the preferred term specifically when an independently
+established evidence anchor is absent. Chapter 8 develops the full treatment
+of hallucination and its subtypes.
 
 
 
@@ -1298,20 +1372,19 @@ ewpage
 
 This chapter turns observed breakdowns into a controlled symptom, attribution,
 and root-cause vocabulary, so that remediation choices are tied to the right
-failure class rather than to umbrella labels. Teams commonly say
-"hallucination" for several distinct defects and then apply one generic fix
-that does not address the actual root cause — a stale source issue and a
-fabricated tool result can both look like wrong output, but they require
-different controls: a freshness policy in one case, a tool-use integrity
-check in the other.
+failure class rather than to umbrella labels. Grouping distinct defects under
+a single label such as "hallucination" obscures the remediation layer: a
+stale source and a fabricated tool result can both produce a wrong output,
+yet they require different controls — a freshness policy in one case, a
+tool-use integrity check in the other.
 
-## 8.1 Purpose of this chapter
+## 8.1 From symptoms to root causes
 
 This chapter constrains the use of broad or overloaded failure language in
 ARWG output, implementing the progression from symptom, the observable
 event, to failure attribution, to root cause, the engineering lever.
-Symptoms are what operators and users see; root causes are why, grouped in
-§4.5 as reasoning, infrastructure, and recovery failures. Symptoms are not
+Symptoms are what human operators and users see; root causes are why, grouped
+in §4.5 as cognitive, infrastructure, and recovery failures. Symptoms are not
 nested under root-cause types — one symptom may map to several causes, and
 attribution (§3.4) resolves which applies.
 
@@ -1319,11 +1392,14 @@ attribution (§3.4) resolves which applies.
 
 ## 8.2 Hallucination
 
-Hallucination has no standalone canonical status in this vocabulary; it
-requires a subtype whenever it is used. It is retained as a broad symptom
-label for stakeholder communication and coarse failure grouping, but it must
-not be used as a primary metric or as a complete root-cause diagnosis in
-ARWG technical output without a subtype qualifier.
+In the AAIF general taxonomy, *hallucination* is defined broadly as a detail
+or position in AI output that lacks any available support or basis, or
+misrepresents its sources. Within ARWG technical output, hallucination has no
+standalone canonical status; it requires a subtype whenever it is used. It is
+retained as a broad symptom label for stakeholder communication and coarse
+failure grouping, but it must not be used as a primary metric or as a
+complete root-cause diagnosis in ARWG technical output without a subtype
+qualifier.
 
 When a failure is described as a "hallucination" in technical output, a
 subtype or root-cause refinement is required. Six subtypes are canonical:
@@ -1384,35 +1460,76 @@ produce the wrong extension, meaning the wrong referent is selected.
 
 ## 8.3 Additional failure subtypes
 
-Four further subtypes are canonical for ARWG failure attribution. A
+Eleven further subtypes are canonical for ARWG failure attribution, covering
+internal agent/MAS defects, external interface-boundary and recovery
+failures, and multi-agent shared-state failures. A
 fabricated tool result is reasoning that references a tool output never
 returned in-session, whose primary root cause is an attention or
 context-integrity failure. A dropped intermediate state is an earlier
 intermediate result that is missing when needed, whose primary root cause
-is a spatial context gap. Tool misuse is a tool used outside its declared
-contract or with the wrong parameters, whose primary root cause is a
-misconfigured agent or a model capability ceiling. A delegation chain break
-is a delegated task that targets a sub-agent that is unavailable or
-unauthorised, whose primary root cause is a topology or coordination
-failure.
+is a spatial context gap (often preceded by context exhaustion or context
+pollution, as defined in the AAIF general taxonomy). Tool misuse is a tool
+used outside its declared contract or with the wrong parameters, whose
+primary root cause is a misconfigured agent or a model capability ceiling. A
+delegation chain break is a delegated task that targets a sub-agent that is
+unavailable or unauthorised, whose primary root cause is a topology or
+coordination failure.
+
+Four interface-boundary and durable-recovery subtypes capture failures where
+an external tool, data interface, or replay mechanism hides an error or
+leaves an effect unresolved: *silent truncation*, where a bounded response
+omits records without signalling incompleteness; *silent fallback*, where an
+upstream error is masked by a plausible default value (such as a fallback
+zero indistinguishable from a genuine zero); *ambiguous commit* (or
+post-commit timeout), where a state-changing step times out or loses its
+response after potentially committing in the system of record — yielding an
+explicit **outcome_unknown** state (a step found started but not committed
+after a crash or lost reply, whose real-world effect may or may not have
+occurred, and which must never be folded silently into success or failure);
+and **divergence** (replay divergence), where durable recovery or replay asks
+for a different step or arguments than what the durable journal recorded.
+Silent truncation, silent fallback, and ambiguous commit sit on the external
+failure surface (§3.6) and require interface metadata, continuation, or
+effects-ledger reconciliation (§7.3) rather than prompt-level fixes;
+divergence is a recovery-mechanism failure (§4.5).
+
+Three further subtypes arise in multi-agent systems that operate on shared
+structured state (such as a shared data model, ledger, or knowledge graph,
+§3.2): *structural or formula-closure conflict*, where concurrent agent edits
+overwrite the same state or modify disjoint inputs that interact inside a
+shared derived metric (for example, one agent raising unit price while
+another raises discount percentage); *workflow or approval deadlock*, where
+unsatisfied or circular approval dependencies stall liveness; and
+*cross-branch semantic incoherence*, where two authorized, locally valid,
+structurally disjoint edits rest on contradictory business assumptions (for
+example, cutting marketing spend while hiring for rapid inbound lead growth).
+The first two can be caught deterministically at the state or workflow
+boundary; the third passes every structural check and requires an epistemic
+verification gate (§11.1).
 
 ---
 
 ## 8.4 Silent failure
 
 A silent failure is a case where the agent produces a confident,
-syntactically correct output that is factually wrong or action-unsafe, and
-neither the agent nor any downstream checker surfaces any signal of the
-error. This is an important concept for ARWG evaluation design.
+syntactically correct output or completion claim that is factually wrong,
+incomplete, or action-unsafe, and neither the agent nor any downstream
+checker surfaces any signal of the error. This is an important concept for
+ARWG evaluation and failure-detection design.
 
 Silent failures are especially dangerous because they are not caught by
-downstream operators who rely on confidence signals or syntactic validation.
-A canonical example is a system that registers zero verification-gate
-failures while also producing zero correct task outputs: the verification
-layer sees no errors, yet every decision is wrong. Silent failures are a
-category of predictability failure, specifically a calibration failure
-(§5.2): the system is not indicating its uncertainty, and its confidence
-signals are misleading.
+downstream human operators who rely on confidence signals, tool-call success
+codes, or syntactic validation. A canonical example is a system that
+registers zero verification-gate failures while also producing zero verified
+correct task outcomes: the verification layer sees no errors, yet every
+decision is wrong. Silent failures arise through two distinct mechanisms:
+internally as a predictability failure — specifically a calibration failure
+(§5.2) where the system fails to indicate uncertainty — and at the external
+boundary when silent truncation, silent fallback, or an ambiguous commit
+causes reported completion to diverge from the verified task outcome (§4.1).
+In both cases, *failure detection* (identifying that a failure or divergence
+occurred) is distinct from *recovery* (§6.2): surfacing an explicit signal
+makes a failure detectable without automatically making it recoverable.
 
 ---
 
@@ -1447,23 +1564,29 @@ split design, cognitive, and governance causes. Execution mechanism asks how
 the step was executed — call, orchestration edge, or policy injection — and
 is used as process-accuracy and trajectory evidence.
 
-These three evidence facets map onto five failure-class labels. A
-design/orchestration failure has the workflow or agent specification as its
-primary ring, is viewed through a specification/orchestration lens, and is
-labelled design/orchestration. A cognitive/reasoning failure has the agent as
-its primary ring, is viewed through a reasoning lens, and is labelled
-reasoning failure. A governance/policy failure has the governance cross-cut
-as its primary ring, is viewed through a policy/compliance lens, and is
-labelled governance failure. An infrastructure failure has infrastructure as
-its primary ring, is viewed through an infrastructure lens, and is labelled
-infrastructure failure. A recovery-exhausted failure has the agent or MAS as
-its primary ring, is viewed through a recoverability lens, and is labelled
-recovery failure.
+These three evidence facets map onto five failure-class labels, plus an
+explicit `unattributed` state. A design/orchestration failure has the
+workflow or agent specification as its primary ring, is viewed through a
+specification/orchestration lens, and is labelled design/orchestration. A
+cognitive/reasoning failure has the agent as its primary ring, is viewed
+through a reasoning lens, and is labelled reasoning failure. A
+governance/policy failure has the governance cross-cut as its primary ring,
+is viewed through a policy/compliance lens, and is labelled governance
+failure. An infrastructure failure has infrastructure as its primary ring, is
+viewed through an infrastructure lens, and is labelled infrastructure failure.
+A recovery-exhausted failure has the agent or MAS as its primary ring, is
+viewed through a recoverability lens, and is labelled recovery failure. When
+recorded evidence is insufficient to establish which class applies, the event
+is labelled **unattributed** rather than forced into a guessed category; a
+high unattributed share is itself an observability finding.
 
 No specific field-naming schema is mandated for initiation or execution
-fields; any chosen schema should preserve the three evidence facets above so
-that ring attribution remains reproducible and symptoms are not collapsed
-into a single "hallucination" bucket.
+fields; any chosen schema should preserve the three evidence facets above,
+bind companion evidence to independently acquired run, task, and submission
+identity (rather than reusing a trace digest as run identity, §7.3), and
+prevent symptoms from being collapsed into a single "hallucination" bucket.
+Role- and jurisdiction-specific retention floors for attribution records
+remain outside D1's technical scope (§6.3).
 
 
 
@@ -1523,31 +1646,41 @@ user symptoms or infra resource caps; or whenever a dimension sub-type is
 split, such as trajectory versus outcome consistency.
 
 The reporting rule that follows from this is that a metric claim should
-always state the dimension, the metric itself, the evaluation subject, and
-the scope rings included. "Outcome consistency, pass^8, Agent, harness-only
-(no production infra envelope)" and "Outcome accuracy, process completion,
-Workflow, includes payment API and human approval step" are both complete in
-this sense, because a reader can tell exactly what was and was not measured
-without needing to ask.
+always state the dimension, the metric itself, the evaluation subject, the
+scope rings included, and the establishing party (who authored or verified
+the ground truth or correctness criterion — for example, an independent
+evaluator or authoritative system of record versus self-assessment by the
+evaluated deployment). "Outcome consistency, pass^8, Agent, harness-only (no
+production infra envelope), independent benchmark oracle" and "Outcome
+accuracy, process completion, Workflow, includes payment API and human
+approval step, verified against payment ledger" are both complete in this
+sense, because a reader can tell exactly what was and was not measured, and
+who stood behind the verdict, without needing to ask.
 
 ---
 
-## 9.3 Related work and admission
+## 9.3 Admission of new metrics
 
-Metric names from benchmarks and papers are mapped in the taxonomy review
-artifacts; the admission criteria for a metric to enter this vocabulary are
-the same ones set out in §2.
+Candidate metrics from benchmarks, papers, or operational practice enter this
+vocabulary under the same admission criteria set out in §2: a metric is
+adopted only when it binds unambiguously to a declared dimension or failure
+class, specifies its evaluation subject and scope rings, and distinguishes a
+property or failure mode not already captured by an existing measure.
 
 ---
 
-## 9.4 Minimum dashboard contract (actionable now)
+## 9.4 Minimum dashboard contract
 
 To make accuracy and reliability claims operational from day one, each
 dashboard panel should publish a minimum set of reporting fields: evaluation
 subject, deployment profile, scope rings, dimension, metric, evaluation
-envelope, agent identity/version, and trust-anchor class. This does not
-prescribe any particular vendor tooling; it defines the semantic contract
-that allows cross-team comparison.
+envelope, agent identity/version, trust-anchor class (declaration and
+establishing party, §7.3), establishing party for the ground truth or
+verdict, and — where deployment is regulated — legal role (for example,
+provider declaration versus deployer operational input) and applicable
+jurisdiction. This does not prescribe any particular vendor tooling; it
+defines the semantic contract that allows cross-team comparison and lets
+regulated declarations be handed to the party they legally bind.
 
 Three deployment profiles should be declared at minimum. An autonomous
 profile is one where the agent or MAS can execute state-changing actions
@@ -1557,12 +1690,13 @@ profile is one where the agent acts in software delivery workflows and
 rollback and blast-radius controls are mandatory.
 
 Alongside the profile, a minimal set of boundary and security qualifiers
-should be declared: user exposure, distinguishing internal operator only,
-employee-facing, and external user-facing; runtime location, distinguishing
-controlled private environment, managed cloud, and mixed environment; action
-authority, distinguishing read-only, constrained write, and privileged
-write; and trust-anchor mode, distinguishing an authoritative system of
-record that is declared from one that is not.
+should be declared: user exposure, distinguishing internal human operator
+only, employee-facing, and external user-facing; runtime location,
+distinguishing controlled private environment, managed cloud, and mixed
+environment; action authority, distinguishing read-only, constrained write,
+and privileged write; and trust-anchor mode, distinguishing an externally
+established authoritative system of record from a self-nominated or
+undeclared source.
 
 A minimum metric stack follows for each profile, as an initial
 recommendation rather than a fixed standard. For an autonomous profile, this
@@ -1574,6 +1708,40 @@ means process accuracy, rollback invocation rate, false-positive
 intervention rate, and change-failure-related correction latency. These
 profile stacks are a starting point for interoperable dashboard language;
 thresholds and conformance bars are left to later ARWG deliverables.
+
+Coverage and defect-detection claims need a few more fields, because a
+single percentage does not show its own denominator. This applies where a
+panel or report claims coverage (of scenarios, failure modes, or tests) or
+states how well an evaluation detects seeded defects, as in mutation testing.
+Such a claim should state the counting unit and the declared inventory, the
+subset selected for evaluation, what was actually exercised, and anything
+excluded or unable to complete, with the reason. Items that were not
+exercised are reported as such rather than folded silently into another
+count. Seeded-defect results should at least keep apart the defects that
+were detected, those exercised without being detected, and those never
+exercised. Timeouts, errors, and seeded changes judged equivalent should be
+named separately, with the basis for that judgement, because tools count them
+differently, and each detection should be traceable to the expected result
+(§10) it was checked against. For example, "one of one selected defect
+detected, three further inventoried defects not selected" states its
+denominator, while "100% of defects detected" describes the same run and
+hides what was left unmeasured.
+
+The same denominator discipline applies to operational and benchmark
+outcomes. Planned attempts that did not reach a terminal outcome, runs whose
+verdict could not be graded (for example, due to an evaluator failure or
+unobservable internal delivery), steps left in `outcome_unknown` after a
+crash or lost reply (§8.3), and missing finals must be retained and reported
+explicitly as **unknown** or **unresolved** rather than silently discarded or
+folded into pass or fail counts. Where agent self-reports are tracked
+alongside oracle checks, panels should keep **reported completion** separate
+from **verified task outcome** (§4.1), so that silent failures (§8.4) remain
+visible in the denominator. When verifying real-world side effects against an
+effects ledger (§7.3), report **extra effects** (duplicates,
+`sum(max(observed[k] - expected[k], 0))` across logical effect identities `k`)
+and **missing effects** (losses, `sum(max(expected[k] - observed[k], 0))`) as
+separate quantities so that duplicate and missing effects cannot cancel each
+other out in a net count.
 
 This minimum contract is designed to solve immediate operational pain
 points: incomparable dashboard claims across teams, hidden boundary changes
@@ -1610,12 +1778,11 @@ ewpage
 
 This chapter defines the ecosystem nouns needed to describe how evaluation
 runs — benchmark, scenario, trace, harness, and participants — while keeping
-those terms separate from agent quality properties. Organisations often
-compare systems by leaderboard position while silently changing scenario
-design, subject boundaries, or evaluation envelope: a "rank #1" result on a
-benchmark with model-only scope cannot be treated as evidence of workflow
-reliability in production unless the workflow envelope is also declared and
-measured.
+those terms separate from agent quality properties. Comparing systems by
+leaderboard position alone can hide changes in scenario design, subject
+boundaries, or evaluation envelope: a top rank on a benchmark with model-only
+scope cannot be treated as evidence of workflow reliability in production
+unless the workflow envelope is also declared and measured.
 
 ## Benchmarks, leaderboards, and harness vocabulary
 
@@ -1635,9 +1802,18 @@ and an envelope together. A dataset is the set of items that stand in for
 user tasks or world state, and its coverage — which task types, domains,
 failure modes, and envelope parameters it exercises — determines whether
 gaps in results are benchmark gaps or agent gaps. Ground truth, or expected
-result, is the declared correctness criterion for an item, and statistical
-coverage is whether the sample size and diversity actually support the claim
-being made.
+result, is the declared correctness criterion for an item, and it always has
+an *establishing party* — an author or authority that stands behind the
+criterion (for example, an independent annotator, a deterministic test
+oracle, or an authoritative system of record). A score whose ground truth has
+no external author, or whose evaluator verdict is extracted from or
+manipulable by text produced by the evaluated subject, is a self-assessment
+and carries limited evidentiary weight. Statistical coverage is whether the
+sample size and diversity actually support the claim being made. In this
+vocabulary, an *evaluation harness* (the test runner and scoring
+infrastructure that executes scenarios and records traces) is kept distinct
+from an *agent harness* (the software control layer between an agentic model
+and the external world, §3.1).
 
 The distinction between a leaderboard and a benchmark matters because
 industry often publishes leaderboard rank from a single successful run or a
@@ -1663,6 +1839,30 @@ and reliability landscape map: coverage of failure-mode spans, coverage of
 non-failure performance characterization, and placement of controls across
 design-time, runtime, and external governance layers.
 
+## Gap classification vocabulary
+
+To keep gap analyses consistent across ARWG deliverables (such as D2 question
+cards and benchmark surveys), eight canonical gap categories unify earlier
+shorthand labels into one non-redundant vocabulary. Each category names a
+distinct failure of the evaluation or engineering ecosystem — whether a
+capability is absent (*Coverage*), tested only under nominal conditions
+(*Depth*), fails to transfer from components to production (*Transfer*),
+loses state or evidence across lifecycle stages (*Continuity*), cannot be
+measured in production (*Observability*), fails to turn incidents into
+regressions (*Feedback*), lacks cross-tool comparability (*Standardization*),
+or remains impractical to deploy (*Adoption*):
+
+| Category | Replaces | Meaning |
+|---|---|---|
+| Coverage | missing | No suitable evaluation, control, or mechanism exists for the requirement |
+| Depth | partial | Only simplified, nominal, or single-condition cases are tested; realistic faults, ambiguity, or edge cases are absent |
+| Transfer | — | Component-level or offline results do not predict end-to-end system or production behaviour |
+| Continuity | discontinuous | Evidence, execution state, or guarantees cannot be carried across lifecycle stages, retries, or handoffs |
+| Observability | unmeasurable | The required outcome, effect, or failure signal cannot be measured or verified in production |
+| Feedback | — | Production failures and incidents do not feed back into regression tests or design improvements |
+| Standardization | fragmented | Multiple methods or conventions exist, but they are incompatible or non-comparable across tools and frameworks |
+| Adoption | unadopted | A method or standard exists in principle, but remains impractical or unimplemented in enterprise deployments |
+
 
 
 ewpage
@@ -1671,48 +1871,45 @@ ewpage
 
 This chapter closes the methodology by defining preventive and corrective
 response terms that operationalise reliability by design and complete the
-failure-to-remediation loop. Teams often detect failures but lack a shared
-lifecycle for containment, safe degradation, attribution, and iterative
-correction across design-time and runtime layers: when an external policy
-service fails during an autonomous run, a robust response is not to
-"continue normally," but to contain the situation first — abstain, fall
-back, or hand off to a human — and only then attribute the cause and retry
-under control.
+failure-to-remediation loop. Detecting a failure without a shared lifecycle
+for containment, safe degradation, attribution, and iterative correction
+leaves recovery ad hoc across design-time and runtime layers: when an
+external policy service fails during an autonomous run, a bounded response
+contains the impact first — abstaining, falling back, or handing off to a
+human — and only then attributes the cause and retries under control.
 
-## 11.1 What this chapter covers
+## 11.1 Prevention and correction
 
 Response vocabulary names how systems prevent failures, through reliability
 by design, and how they react after detection, through correction
 mechanisms; together these form the response layer of the taxonomy.
-Reliability-by-design patterns are upstream measures that reduce failure
-before commit, such as a verification loop, proactive grounding, a policy
-gate, or specification validation. Correction mechanisms are defined
-reactions after failure or suspicion, such as retry, escalation,
-human-in-the-loop, rollback, compensation, or a circuit breaker.
+Reliability-by-design patterns are upstream measures that prevent or bound
+failure before commit, spanning three distinct enforcement mechanisms:
+*deterministic boundary enforcement* outside the model (schema and formula
+invariants, role-scoped write boundaries, isolated working branches, workflow
+approval gates, and external verification loops), *epistemic verification
+gates* (checking semantic assumptions or cross-branch coherence that
+structural rules cannot detect, §8.3), and *prompt-level guardrails* (which
+guide model behaviour but do not replace boundary enforcement). Correction
+mechanisms are defined
+reactions after failure or suspicion, organised into three categories:
+*autonomous correction* (bounded retry, re-grounding, re-planning,
+self-verification, abstention), *resilience patterns* (circuit breaker,
+fallback model or tool, safe degradation, checkpoint restore, rollback,
+compensation), and *human intervention* (escalation, human-in-the-loop
+approval, full handoff), governed by explicit autonomy bounds that determine
+when the system must halt and escalate.
 
 Recoverability (§6) is an operational property, not a fifth reliability
 dimension: it describes whether the system can detect, bound, and exit fault
 states, while correction mechanisms are how recoverability is exercised in
-practice.
+practice. Throughout this chapter, definitions remain implementation-neutral:
+event schemas, transport formats, and orchestration wire protocols are out of
+scope.
 
 ---
 
-## 11.2 Boundary of this chapter
-
-This chapter defines what correction terms mean and how they relate to
-reliability and recoverability. It does not prescribe implementation-specific
-event schemas, transport formats, or orchestration protocol details.
-
----
-
-## 11.3 Canonical terms
-
-Normative definitions for this publication scope are maintained in this
-chapter set. Admission follows the same criteria set out in §2.
-
----
-
-## 11.4 Closing the loop
+## 11.2 Closing the loop
 
 The preceding chapters fix a usable boundary between definition and
 implementation: what is meant by evaluation subject, accuracy, reliability,
@@ -1727,7 +1924,7 @@ This vocabulary does not prescribe implementation platforms or compliance
 policy. Its role is to provide the common language required to make later
 guidance and specifications precise, comparable, and auditable.
 
-## 11.5 Action points by persona (usable now)
+## 11.3 Operational adoption by role
 
 Several actions can be taken immediately by partners using this taxonomy.
 Evaluation and benchmark teams can attach the full reporting field set —
@@ -1747,9 +1944,13 @@ failures.
 Release and operations teams can include a release accuracy-and-reliability
 card in change approval, declaring the deployment profile (autonomous,
 copilot, or CI/CD automation), the action authority (read, constrained
-write, or privileged write), the trust-anchor mode, and the profile-specific
-metric family, and can block promotion when profile or boundary declarations
-are missing, even when headline accuracy looks strong.
+write, or privileged write), the trust-anchor declaration and establishing
+party (§7.3), the profile-specific metric family, and — where regulated —
+the legal role (for example, provider declaration accompanying instructions
+of use versus deployer operational input, such as under EU AI Act Articles
+13 and 15) and applicable jurisdiction, and can block promotion when profile
+or boundary declarations are missing, even when headline accuracy looks
+strong.
 
 Security and governance teams can require evidence-linked claims, explicit
 user-exposure classification, and traceability to the evaluated
@@ -1767,22 +1968,19 @@ Together, these actions reduce ambiguity immediately, while detailed
 thresholds, conformance suites, and platform-specific implementation
 guidance are left for later work.
 
-## 11.6 What comes next
+## 11.4 What comes next
 
-This chapter set provides the taxonomy contract; subsequent work
-operationalises it. Reliability-by-design implementation guidance,
-a quality standard with thresholds and formal criteria, a corrective action
-framework with escalation semantics, and an evaluation and conformance
-methodology are all planned as follow-on deliverables. This sequencing keeps
-the present scope focused while still giving partners concrete day-one
-value: a minimal adoption pack limited to four artifacts — an
-accuracy-and-reliability claim field card, a deployment profile sheet, a
-release boundary declaration checklist, and a dashboard semantic mapping.
-Everything beyond this pack — thresholds, conformance suites, implementation
-playbooks, and runtime-level recovery specifications — is intentionally
-deferred to that later work.
+This document establishes the terminology contract for ARWG; subsequent
+deliverables operationalise it. D2 surveys existing benchmarks and identifies
+gaps against these dimensions and failure surfaces; D3 documents
+reliability-by-design architectural patterns; D4 specifies evaluation
+methods, objectives, error budgets, and quality thresholds; D5 specifies the
+corrective action framework, autonomy bounds, and escalation handoffs; and D6
+provides conformance and validation guidance. Thresholds, conformance suites,
+and runtime-level recovery specifications are intentionally left to those
+deliverables.
 
-## 11.7 Failure lifecycle and response lifecycle
+## 11.5 Failure lifecycle and response lifecycle
 
 Chapter 8 already defines failure vocabulary and attribution evidence
 requirements. Operationally, those definitions map onto a practical
@@ -1805,7 +2003,7 @@ This lifecycle is broader than "debugging failures": it supports safe
 degradation and controlled operation whenever uncertainty or external
 dependency risk remains.
 
-## 11.8 Accuracy-and-reliability design space and landscape framing
+## 11.6 Accuracy-and-reliability design space and landscape framing
 
 Accuracy and reliability work is not only failure handling. It is the
 combined coverage of failure-mode span — how well reasoning, infrastructure,
@@ -1843,7 +2041,127 @@ defines what is named and measured, Observability defines trace mechanics,
 Identity and Trust defines identity and trust-anchor standards, and Security
 and Privacy defines controls for exposed or privileged contexts.
 
+## 11.7 Conclusion
+
+Accuracy and reliability claims for agentic systems become comparable and
+actionable only when four separations hold: the evaluation subject and its
+data-authority boundaries (§3) are declared before any score is quoted;
+single-run verified accuracy is kept distinct from multi-condition
+reliability and its four dimensions (§4–§5), with safety reported separately;
+observed symptoms, grounding evidence, and unattributed or unresolved states
+are kept separate from reconstructed root causes (§6–§8); and metrics,
+evaluation artefacts, and preventive or corrective responses (§9–§11) bind
+explicitly to those terms rather than substituting for them. Together with
+the AAIF Agentic AI Taxonomy, this vocabulary gives benchmark authors,
+runtime engineers, and downstream ARWG deliverables (D2–D6) a shared,
+vendor-neutral foundation.
+
 
 
 ewpage
 
+# References
+
+Citations in this deliverable use author-year format (`[Author et al., Year]`).
+
+## Primary literature
+
+**[Berdoz et al., 2026]**  
+Berdoz, A., Rugli, C., and Wattenhofer, R.  
+*Can AI Agents Agree?*  
+ETH Zürich. arXiv:2603.01213, 2026.
+
+> Analysis of Byzantine consensus in LLM agent groups, showing that valid
+> agreement fails even in benign settings and that the dominant failure mode
+> is loss of liveness rather than convergence to a corrupted value. Cited in
+> §5.3 for the BFT agreement qualifier distinction.
+
+**[Beyer et al., 2016]**  
+Beyer, B., Jones, C., Petoff, J., and Murphy, N. R. (eds.)  
+*Site Reliability Engineering: How Google Runs Production Systems.*  
+O'Reilly Media, 2016. ISBN 978-1-4919-2912-4.
+
+> Primary reference for infrastructure-first reliability usage (uptime, fault
+> recovery, delivery guarantees), contrasted with agent output reliability.
+> Cited in §4.2.
+
+**[Cemri et al., 2025]**  
+Cemri, M., Pan, L., Yang, S., et al.  
+*Why Do Multi-Agent LLM Systems Fail?*  
+UC Berkeley. arXiv:2503.13657, 2025.
+
+> Source of the Multi-Agent System Failure Taxonomy (MAST), identifying 14
+> failure modes across system design, inter-agent misalignment, and task
+> verification. Cited in §1.2, §1.5, and §8.2.
+
+**[Jimenez et al., 2024]**  
+Jimenez, C. E., Yang, J., Wettig, A., et al.  
+*SWE-bench: Can Language Models Resolve Real-World GitHub Issues?*  
+arXiv:2310.06770, 2024.
+
+> Benchmark operationalising task accuracy via deterministic test-suite
+> verification. Cited in §4.1.1.
+
+**[Lamport et al., 1982]**  
+Lamport, L., Shostak, R., and Pease, M.  
+*The Byzantine Generals Problem.*  
+ACM Transactions on Programming Languages and Systems, 4(3):382–401, July
+1982.
+
+> Foundational reference for distributed-systems BFT safety and liveness
+> properties, contrasted with agent safety. Cited in §5.3.
+
+**[Merrill et al., 2026]**  
+Merrill, M. A., Shaw, A. G., Carlini, N., Li, B., et al.  
+*Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line
+Interfaces.*  
+arXiv:2601.11868, 2026.
+
+> Benchmark operationalising accuracy through isolated environment automated
+> verification. Cited in §4.1.1.
+
+**[Rabanser et al., 2026]**  
+Rabanser, S., Kapoor, S., Kirgis, P., Liu, K., Utpala, S., and Narayanan, A.  
+*Towards a Science of AI Agent Reliability.*  
+Princeton University. In *Proceedings of the 43rd International Conference on
+Machine Learning (ICML)*, PMLR 306, 2026. Also arXiv:2602.16666.  
+<https://hal.cs.princeton.edu/reliability/>
+
+> Primary source for the four-dimension reliability decomposition
+> (consistency, robustness, predictability, safety), the separate reporting
+> of safety as a tail-risk constraint, and empirical evidence that
+> reliability gains lag accuracy gains. Cited in §1.2, §1.5, §4.2, §4.3,
+> §4.5, and §5.1–§5.4.
+
+**[Wooldridge, 2009]**  
+Wooldridge, M.  
+*An Introduction to MultiAgent Systems.*  
+Wiley, 2nd edition, 2009. ISBN 978-0-470-51946-2.
+
+> Primary source for classical multi-agent systems terminology, including
+> behavioural conformance and resilience. Cited in §4.2, §5.3.3, and §5.5.
+
+**[Yao et al., 2024]**  
+Yao, S., Shinn, N., Razavi, P., and Narasimhan, K.  
+*$\tau$-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains.*  
+arXiv:2406.12045, 2024.
+
+> Primary reference for deterministic final-state accuracy validation and
+> origin of the pass^k consistency metric. Cited in §4.1.1.
+
+## Standards, taxonomies, and regulatory references
+
+- **AAIF Agentic AI Taxonomy (`ws-taxonomy-landscape`):** Agentic AI
+  Foundation cross-working-group universal terminology.
+  <https://github.com/aaif/ws-taxonomy-landscape> (Cited in §1.1, §3.1, §4.1,
+  §4.2, §6.2, §8.2, §8.3, §10.)
+- **EU AI Act (Regulation (EU) 2024/1689):** Articles 3(8) (definition of
+  "operator"), 12, 13, 15, 19, 26(6), and 86 (provider/deployer duties,
+  declared accuracy levels, record-keeping, and affected-person rights).
+  (Cited in §1.4, §6.3, §9.4, §11.3.)
+- **GDPR (Regulation (EU) 2016/679):** Article 87 (processing of national
+  identification numbers subject to Member State law). (Cited in §7.4.)
+- **FINOS (Fintech Open Source Foundation):** Open financial data standards
+  for legal-entity identification. <https://www.finos.org/> (Cited in §7.4.)
+- **Open Banking Standards:** Standardised counterparty entity identifiers in
+  European financial workflows. (Cited in §7.4.)

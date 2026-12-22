@@ -6,7 +6,7 @@ This chapter defines the method gates for the rest of the vocabulary: which
 terms are admitted, how category boundaries are enforced, and how overload is
 prevented, before moving to subject and property definitions.
 
-Teams often debate terms that sound important but cannot be measured,
+In practice, many terms sound important in prose yet cannot be measured,
 attributed, or used to choose a remediation path. The gate applied throughout
 is simple: if a proposed term cannot change a metric, an attribution
 decision, or an engineering choice, it remains narrative vocabulary and is not
@@ -108,12 +108,9 @@ evaluation, such as a benchmark, dataset, user, or tool.
 
 ## 2.5 Failure taxonomy
 
-There is no pre-existing AAIF failure taxonomy adopted outside this effort;
-this chapter set introduces the initial failure taxonomy baseline used by
-ARWG.
-
-In this version, failure terminology is organised to support engineering use.
-Top-level concepts define what is being evaluated, reliability dimensions
+This document establishes the baseline failure taxonomy used across ARWG
+deliverables. Failure terminology is organised to support engineering use:
+top-level concepts define what is being evaluated, reliability dimensions
 define how outcomes vary across conditions, failure categories explain why
 outcomes fail and where remediation should apply, and operational controls
 define how systems absorb, bound, or recover from failure states. Without
@@ -124,14 +121,12 @@ matures.
 
 ---
 
-## 2.6 Taxonomy update methodology (publication scope)
+## 2.6 Maintenance and internal consistency
 
-For the currently published chapter set, taxonomy updates follow an
-operational sequence: validate boundary consistency across chapters 3 through
-11, covering subject, dimension, metric, failure, response, and ecosystem;
-resolve conflicts through explicit qualifier rules rather than silent
-renaming; and verify that cross-chapter references still point to the right
-section after a change.
-
-This process is intentionally lightweight at this stage and may be expanded
-later once ARWG formalises broader conformance workflows.
+Canonical definitions are maintained in this document alone. Updates follow
+four rules: edit a term in the chapter that defines it and propagate the
+change to every dependent chapter in the same revision; validate boundary
+consistency across chapters 3 through 11 (subject, dimension, metric,
+failure, response, and ecosystem); resolve conflicts through explicit
+qualifier rules rather than silent renaming; and verify that all
+cross-chapter references remain accurate after each revision.

@@ -6,21 +6,25 @@ This chapter fixes the declared evaluation subject and boundary rules that
 must precede any score interpretation, so that claims can distinguish model,
 agent, MAS, and workflow outcomes without ambiguity.
 
-## 4.1 Objects of evaluation
+## 3.1 Objects of evaluation
 
 Accuracy and reliability claims can apply to four distinct objects, and a
 claim must state which object is being evaluated — an unqualified claim is
-ambiguous. A model is a single LLM or ML model component, evaluated in
-isolation with fixed inputs; its boundary is the input and output of one
-inference call. An agent is a model with context assembly logic, tool
-integrations, memory, and a prompt chain, evaluated as a single unit; its
-boundary is the agent session, including any external tool calls made for one
-task. A MAS, or multi-agent system, is a networked composition of agents that
-exchange messages and collaborate on tasks; its boundary is the orchestration
-for one task or session, including inter-agent communication. A
-workflow/pipeline is a deterministic or semi-deterministic process that
-includes agents alongside non-LLM components such as databases, APIs, and
-rule engines; its boundary is the end-to-end process, with accuracy judged on
+ambiguous. A model (or agentic model in the AAIF general taxonomy) is a
+single LLM or learned model component, evaluated in isolation with fixed
+inputs; its boundary is the input and output of one inference call, distinct
+from the inference runtime and the harness (the software control layer
+between model and external world). An agent is an autonomous or
+semi-autonomous software unit combining a model with its harness — context
+assembly logic, tool integrations, memory, and prompt chain — evaluated as a
+single unit; its boundary is the agent session, including any external tool
+calls made for one task. A MAS, or multi-agent system, is a networked
+composition of agents that exchange messages and collaborate on tasks; its
+boundary is the orchestration for one task or session, including inter-agent
+communication. A workflow/pipeline (or agentic workflow) is a deterministic
+or semi-deterministic progression of activities toward a goal that includes
+agents alongside non-LLM components such as databases, APIs, and rule
+engines; its boundary is the end-to-end process, with accuracy judged on
 final outputs.
 
 The object must be declared before an accuracy or reliability claim is
@@ -29,7 +33,7 @@ uninterpretable.
 
 ---
 
-## 4.2 Agent boundary definition
+## 3.2 Agent boundary definition
 
 The agent boundary is the point at which external infrastructure interacts
 with agent-internal state. This boundary is necessary to separate failures
@@ -44,13 +48,35 @@ An agent boundary includes the model itself, the tools that contribute to
 the agent's decision process as context (as opposed to tools the agent can
 act through), and its dependencies on external systems such as APIs,
 knowledge bases, and memories. A MAS boundary includes the agents that
-constitute it, as well as any service instrumental to its operation, such as
-communication and coordination systems. As a consequence, an agent carries
-important requirements on the infrastructure it runs on.
+constitute it, any shared structured state they read or edit (such as a
+shared data model, ledger, or knowledge graph), and any service instrumental
+to its operation, such as communication and coordination systems. As a
+consequence, an agent carries important requirements on the infrastructure it
+runs on.
+
+Declaring the boundary also establishes **roles and data authority** — which
+participant is authoritative for which state. The model proposes reasoning
+steps and actions; the harness and execution runtime mediate tool calls,
+context assembly, and intermediate state transitions; and the external system
+of record or trust anchor (§7.3) is authoritative for committed business
+effects and ground truth. An agent's own trace or completion message is
+therefore evidence of what it attempted or reported, not authoritative proof
+of what committed in the outside world.
+
+To keep execution and side-effect claims unambiguous across runtimes and
+benchmarks, five boundary units are canonical: a **run** is one agent
+execution from request to terminal outcome, carrying a stable identifier
+(`run_id`) that outlives any single process; a **worker** is the operating
+system process or container currently driving a run; a **turn** is one user
+input together with the agent's work until it replies or waits; a **step** is
+one external boundary interaction (a model call, tool call, human wait, peer
+message, or timer); and an **effect** is a real-world state change performed
+outside the agent (such as issuing a refund, writing a database record, or
+sending an external message).
 
 ---
 
-## 4.3 Agent reliability vs infrastructure reliability
+## 3.3 Agent reliability vs infrastructure reliability
 
 Agent reliability and infrastructure reliability are distinct properties at
 different layers of the system, and conflating them produces misleading
@@ -72,7 +98,7 @@ be used.
 
 ---
 
-## 4.4 Why infrastructure failures affect agent accuracy
+## 3.4 Why infrastructure failures affect agent accuracy
 
 Infrastructure failures can cause agent accuracy to degrade even when the
 agent's cognitive logic is correct, which is why establishing and excluding
@@ -87,7 +113,7 @@ cognitive quality.
 
 ---
 
-## 4.5 Deployment boundary declaration (minimum)
+## 3.5 Deployment boundary declaration (minimum)
 
 For production-relevant accuracy and reliability reporting, each claim should
 also declare whether agents are directly exposed to end users, whether
@@ -99,15 +125,18 @@ interpretable.
 
 ---
 
-## 4.6 Failure surface immediately after boundary declaration
+## 3.6 Failure surface immediately after boundary declaration
 
 Once boundaries are declared, the next step is to classify what can fail on
 the external surface versus the internal surface. The external failure
 surface, outside the evaluated agent or MAS logic, covers infrastructure and
 dependency faults such as API unavailability, stale indexes, message loss,
-policy-service failures, and trust-anchor inconsistencies. The internal
-failure surface, inside the evaluated subject, covers reasoning defects,
-context assembly errors, tool misuse, delegation-chain issues, and
+policy-service failures, trust-anchor inconsistencies, and opaque interface
+behaviours — including silent truncation of bounded responses, silent
+fallback values masking upstream errors, and ambiguous post-commit timeouts
+where a tool call may have succeeded even though its response was lost. The
+internal failure surface, inside the evaluated subject, covers reasoning
+defects, context assembly errors, tool misuse, delegation-chain issues, and
 recovery-policy misconfiguration.
 
 The governing rule is manifestation-first: symptoms are captured as observed

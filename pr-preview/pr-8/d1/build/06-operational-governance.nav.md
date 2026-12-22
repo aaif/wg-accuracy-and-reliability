@@ -4,13 +4,13 @@
 
 This chapter adds cross-cutting governance and operational constraints
 required for attribution, reproducibility, and audit, while keeping them
-distinct from accuracy and reliability dimensions. Incident reviews often
-conclude "agent failure" without enough identity, provenance, or
-traceability to reproduce and fix the issue correctly — if two releases
-share a product name but not a stable identity or version handle, a failure
-report can be attributed to the wrong runtime artifact entirely.
+distinct from accuracy and reliability dimensions. Without stable identity,
+provenance, and traceability, an incident review cannot reliably reproduce or
+attribute an outcome — if two releases share a product name without a stable
+version handle, a failure report can be attributed to the wrong runtime
+artifact entirely.
 
-## 6.1 Purpose of this chapter
+## 6.1 Governance versus quality dimensions
 
 The terms here describe the governance cross-cutting concern and the
 runtime, recovery, and audit properties that constrain measurement and
@@ -29,13 +29,23 @@ terms and selected operational properties that appear here.
 
 ### Recoverability
 
-Recoverability is the ability of a system to detect, contain, and restore
-from failures with bounded impact and bounded escalation cost. It is an
-operational property, and it always requires a qualifier, since
-"recoverability" alone is ambiguous between individual agent recovery and
-system-wide recovery — qualifiers such as agent recoverability, session
-recoverability, or workflow recoverability should be used when scope
-matters.
+Recoverability is the ability of an agent, multi-agent system, or workflow to
+detect failures, contain their impact, and return to an acceptable state
+within bounded cost and escalation. It is an operational property, and it
+always requires a qualifier, since "recoverability" alone is ambiguous
+between individual agent recovery and system-wide recovery — qualifiers such
+as agent recoverability, session recoverability, or workflow recoverability
+should be used when scope matters.
+
+Recoverability is distinct from both failure detection and reversibility.
+Failure detection is the ability to identify that a fault or incorrect
+outcome occurred; an explicit error signal can make a failure detectable
+without making it recoverable, and initial detection does not establish that
+recovery succeeded. Reversibility, as defined in the AAIF general taxonomy,
+concerns whether and how a single action can be undone, whereas
+recoverability applies whether or not actions can be undone (covering
+compensation, fallback, safe degradation, and human escalation as well as
+rollback).
 
 Recoverability is a mechanism that improves fault robustness and consistency,
 but it is not itself a reliability dimension. A system can have high
@@ -43,13 +53,22 @@ recoverability, detecting and restoring quickly, and still exhibit low
 reliability, failing frequently; the two must be measured separately.
 Recoverability does not cover the correctness of an individual output or base
 accuracy. It is adopted here as an operational property, not a fifth
-reliability dimension, and is developed further in §11.
+reliability dimension, and is exercised through concrete recovery primitives
+developed further in §11: *checkpoints* (saved execution state from which a
+task can resume after a crash), *idempotent retries* (re-attempting a step
+safely without duplicating external side effects), *rollback* (undoing an
+uncommitted or reversible change), *compensation* (running a new corrective
+action when an earlier committed effect cannot be undone, such as issuing a
+refund), *circuit breakers* (halting repeated calls to a failing dependency),
+and *safe degradation* (falling back to a narrower, lower-risk mode or
+handing off to a human when full execution is unsafe).
 
 ### Deterministic / stochastic
 
-In its narrow sense, deterministic describes a procedure, validator, or
-state transition that repeats the same steps and yields the same result for
-the same inputs. This is a process term, and it always requires a qualifier:
+In its narrow sense, deterministic describes an execution, procedure,
+validator, or state transition that produces the same behaviour given the
+same inputs and state. This is a process term, and it always requires a
+qualifier:
 "deterministic" must be confined to specific procedures, checkers, or
 workflow steps, and must not be used as a quality claim about an LLM agent
 as a whole. It is correct, for instance, to say that a deterministic
@@ -147,8 +166,11 @@ concern is data provenance, evidence provenance, or metric provenance.
 Provenance is not a synonym for lineage, which is too vague without
 qualification, nor for traceability, which is broader, nor for
 auditability, which is an organisational property rather than a data
-property. A minimal provenance definition is kept here, without prescribing
-field-level implementation schemas.
+property. In state-changing workflows and shared-model multi-agent systems,
+effective provenance is *bidirectional*: every committed business-state
+change links back to the exact execution span and tool call that produced it,
+rather than relying on unlinked log strings. A minimal provenance definition
+is kept here, without prescribing field-level implementation schemas.
 
 ---
 
@@ -157,26 +179,16 @@ field-level implementation schemas.
 Explainability is the degree to which a system's outputs, actions, or
 decisions can be made understandable to a relevant audience. It is a
 governance term that always requires a qualifier, since the audience
-matters — developer, operator, end user, or regulator — and the appropriate
-level of explanation differs accordingly. Explainability is orthogonal to
-quality metrics: a system can be accurate and unreliable, reliable and
-unexplainable, or explainable and wrong, so explainability must not be
-folded into accuracy or reliability definitions. It belongs instead under
-auditability and governance.
+matters — developer, human operator, provider, deployer, end user, affected
+person, or regulator — and the appropriate level of explanation differs
+accordingly. Explainability is orthogonal to quality metrics: a system can
+be accurate and unreliable, reliable and unexplainable, or explainable and
+wrong, so explainability must not be folded into accuracy or reliability
+definitions. It belongs instead under auditability and governance.
 
----
-
-## 6.4 Decision status for these terms
-
-The governance vocabulary is stable for this publication cycle. Recoverability
-is adopted as an operational property, with explicit scope qualification and
-without promotion to a reliability dimension. Deterministic and stochastic
-are adopted in narrow technical senses only — procedure-level determinism
-and model variance, respectively. Agent identity, lineage reliability,
-traceability, provenance, and explainability are adopted as governance and
-audit terms, not as direct quality metrics.
-
-Trustworthiness remains non-canonical as a metric label and must be
-qualified as a narrative composite judgment; the core distinction from
-accuracy is preserved as a standing editorial rule for claims made using this
-vocabulary.
+Evidence-retention floors and minimum attribution-record duties vary by legal
+role (for example, provider design obligations versus deployer operational
+retention duties, such as EU AI Act Articles 12, 19, and 26(6)) and by
+jurisdiction. This vocabulary defines the technical attribution and
+provenance concepts without prescribing jurisdiction-specific retention
+schedules (§1.3).
