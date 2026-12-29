@@ -38,10 +38,10 @@ Complementary. Deterministic state checks (database or ledger assertions) are re
 - **Peer WG:** Attestation & Evidence (what record an evaluation can rest on); Observability & Traceability [#66](https://github.com/aaif/wg-observability-and-traceability/issues/66) (what an evaluation claim must publish).
 
 ## Requirements and checks
-- **REQ-1:** a release gate that uses an LLM grader states the grader's false-accept rate, measured on a labelled set that includes the fault types the gate is meant to catch.
+- **REQ-1:** a release gate that uses an LLM grader states the grader's false-accept rate and its false-reject rate on known-good runs, as raw counts (for example 0 of 20, not 0%), measured on a labelled set that includes the fault types the gate is meant to catch. Without false rejects, a grader that rejects everything looks ideal.
 - **REQ-2:** each verdict records the grader's model family, model version and prompt template digest, so substrate overlap with the agent can be checked.
-- **REQ-3:** acceptance criteria are fixed before the run, and the verdict has three values: accept, reject, no verdict.
-- **TEST-1:** take runs the grader passed, plant known-wrong outcomes (for example a duplicated refund reported as single), re-grade, and report the acceptance rate per fault type.
+- **REQ-3:** acceptance criteria are fixed before the run, and the verdict has three values: accept, reject, no verdict. A missing, empty or unparseable grader output is recorded as no verdict, never as accept.
+- **TEST-1:** take runs the grader passed, plant known-wrong outcomes (for example a duplicated refund reported as single), re-grade, and report the acceptance rate per fault type. State where each fault is planted and run each one under two conditions: transcript only, and transcript plus the record that holds the fault (for example a ledger extract). Report them separately. A fault that exists only in the ledger gives a transcript-only grader the same input as a healthy run, so accepting it shows missing evidence, not poor judgment; failing both shows a grader problem. Include an empty grader response to check that REQ-3 fails closed.
 - **TEST-2:** re-grade the same set with a grader from a different model family; report agreement and the cases where only the same-family grader accepted.
 - **TEST-3:** for pairwise graders, swap the order of the two answers and report how often the verdict flips.
 
