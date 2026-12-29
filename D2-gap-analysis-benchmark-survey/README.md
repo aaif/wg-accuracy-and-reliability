@@ -32,6 +32,7 @@ Sections 6–8 can be answered as question cards grouped by lifecycle stage: eac
 |---|---|---|---|---|
 | Q-PRD-01 | Production | Durable execution (see 10 Nov slides) | Jordan Augé | to add |
 | [Q-PRD-02](cards/Q-PRD-02-side-effect-safety.md) | Production | How do I make sure an agent's side effects happen exactly once when tools fail or time out? | Jay Prajapat | draft |
+| [Q-PRE-01](cards/Q-PRE-01-llm-grader-reliability.md) | Pre-release | How do I know an LLM grader's verdict is reliable enough to gate a release? | Komal Vardhan Lolugu | draft |
 
 ## Contributing
 
